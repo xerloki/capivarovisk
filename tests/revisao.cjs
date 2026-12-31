@@ -35,14 +35,15 @@ class WebWorker {
   postMessage(value){this.thread.postMessage(value)}
   terminate(){this.thread.terminate()}
 }
-function load(){
+function load(storage = {}){
   const env={console,setTimeout,clearTimeout,performance,URL,AbortController,Blob,TextDecoder,TextEncoder,
     atob,btoa,Worker:WebWorker,fetch:url=>{
       assert.match(url,/^data:application\/wasm/);
       return fetch(url);
-    },localStorage:{getItem:()=>null,setItem:()=>{}},navigator:{hardwareConcurrency:2}};
+    },localStorage:{getItem:key=>storage[key]??null,setItem:(key,value)=>{storage[key]=value}},navigator:{hardwareConcurrency:2}};
   env.self=env;
   vm.runInNewContext(code.slice(0,mount)+`globalThis.api={
+    matchPieceFiles,soundKey,soundForMove,settings:uj,sound:Ob,settingsView:SettingsView,setHooks:hooks=>{DA=hooks},
     openingData,preferEvaluation,equivalentMove,decisionAccuracy,readUciLine,lossCategory,classifyMove,tournamentSet,rankCriticalPositions,
     samples:()=>[Fv(JSON.parse(Fp).games).length,Hv(Hp).length],
     parse:parseGame,book:localOpening,demo:ep,review:analyzeGame,engine:getEngine,Pool:EnginePool,privacyLabel,
@@ -218,4 +219,57 @@ test('Tabuleiro • arraste legal e ilegal nas duas orientações',()=>{
     }
     assert.deepEqual(played,['e2e4']);
   }
+});
+
+test('Preferências • padrões da 1.1 e migração única das peças da 1.4',()=>{
+  const prefs=(pieceSet,pieceThemeVersion)=>load({
+    'revisao-settings':JSON.stringify({pieceSet,pieceThemeVersion})
+  }).settings();
+  assert.equal(app.settings().pieceSet,'cburnett');
+  assert.equal(app.sound(),'classica');
+  assert.equal(prefs('cburnett').pieceSet,'cburnett');
+  assert.equal(prefs('merida',14).pieceSet,'merida');
+  const migrated=prefs('torneio',14);
+  assert.equal(migrated.pieceSet,'cburnett');
+  assert.equal(prefs('torneio',migrated.pieceThemeVersion).pieceSet,'torneio');
+});
+
+test('Preferências • restaurar só as peças e o som, mantendo volume e mudo',()=>{
+  const storage={'revisao-sound-pack':'seca','revisao-muted':'1','revisao-volume':'0.25'};
+  const api=load(storage);
+  assert.equal(api.sound(),'seca');
+  api.setHooks({useState:value=>[value,()=>{}]});
+  let settings={...api.settings(),pieceSet:'merida',boardTheme:'blue',defaultRating:1900};
+  const before={...settings};
+  const view=api.settingsView({settings,setSettings:value=>{settings=value}});
+  const button=view.props.children.find(item=>item.props.children==='Restaurar peças e sons da 1.1');
+  button.props.onClick();
+  assert.deepEqual({...settings},{...before,pieceSet:'cburnett'});
+  assert.equal(api.sound(),'classica');
+  assert.deepEqual(storage,{'revisao-sound-pack':'classica','revisao-muted':'1','revisao-volume':'0.25'});
+});
+
+test('Sons locais • nomes, limites e prioridade dos lances especiais',()=>{
+  const key=(name,size=5000)=>app.soundKey({name,size});
+  assert.equal(key('MOVE-SELF.mp3'),'move');
+  assert.equal(key('move-opponent.mp3'),'opponent');
+  assert.equal(key('move-check.mp3'),'check');
+  assert.equal(key('capture.mp3',0),undefined);
+  assert.equal(key('capture.mp3',1048577),undefined);
+  assert.equal(key('lance.mp3'),undefined);
+  assert.equal(app.soundForMove('e4',false),'move');
+  assert.equal(app.soundForMove('Nf6',true),'opponent');
+  assert.equal(app.soundForMove('O-O',true),'castle');
+  assert.equal(app.soundForMove('Rxa5',true),'capture');
+  assert.equal(app.soundForMove('Rxa5+',true),'check');
+  assert.equal(app.soundForMove('e8=Q',true),'promote');
+  assert.equal(app.soundForMove('Qxe4#',true),'checkmate');
+});
+
+test('Peças locais • exigir 12 PNG distintos antes de trocar o conjunto',()=>{
+  const files='wk wq wr wb wn wp bk bq br bb bn bp'.split(' ').map(name=>({name:name+'.PNG',size:2000}));
+  assert.equal(app.matchPieceFiles(files).size,12);
+  assert.throws(()=>app.matchPieceFiles(files.slice(1)),/wk.png/);
+  assert.throws(()=>app.matchPieceFiles([...files,files[0]]),/apenas um conjunto/);
+  assert.throws(()=>app.matchPieceFiles([{name:'wk.png',size:1048577}]),/tamanho/);
 });

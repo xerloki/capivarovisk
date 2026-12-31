@@ -9,8 +9,8 @@ var sp = {
   usePublicBases: !1,
   useCloudEval: !1,
   boardTheme: "green",
-  pieceSet: "torneio",
-  pieceThemeVersion: 14,
+  pieceSet: "cburnett",
+  pieceThemeVersion: 141,
   bgTheme: "padrao",
   defaultRating: 1500
 };
@@ -24,10 +24,11 @@ function uj() {
     return {
       ...sp,
       ...g,
-      // A 1.1 gravava o valor padrão mesmo sem uma escolha explícita.
-      pieceSet: !A.pieceThemeVersion && A.pieceSet==="cburnett" ? "torneio" :
-        Object.prototype.hasOwnProperty.call(pieceSets,A.pieceSet) ? A.pieceSet : sp.pieceSet,
-      pieceThemeVersion: 14,
+      // A 1.4 forçou Torneio e não registrou se a troca foi manual.
+      // Corrige uma vez e respeita qualquer seleção posterior.
+      pieceSet: A.pieceThemeVersion === 14 && A.pieceSet === "torneio" ? sp.pieceSet :
+        Object.prototype.hasOwnProperty.call(pieceSets, A.pieceSet) ? A.pieceSet : sp.pieceSet,
+      pieceThemeVersion: 141,
       bgTheme: A.bgTheme ?? "padrao"
     };
   } catch {
@@ -54,6 +55,11 @@ function Application() {
     y = DA.useRef(null),
     v = DA.useRef(null);
   DA.useEffect(() => {
+    if(t.pieceSet==="local")loadPiecePack().then(()=>{
+      s(old=>old.pieceSet==="local" ? {...old,pieceSet:hasLocalPieces()?"local":sp.pieceSet} : old);
+    });
+  }, []);
+  DA.useEffect(() => {
     localStorage.setItem("revisao-settings", JSON.stringify(t));
   }, [t]), DA.useEffect(() => {
     let O = () => xv();
@@ -71,6 +77,7 @@ function Application() {
   };
   const navigate = target => {
     cancelReview();
+    playSound("click");
     g(target);
   };
   let b = async (pgn, players) => {
@@ -110,7 +117,7 @@ function Application() {
         C(result);
         u("");
         g("summary");
-        playSound(result.result === "1/2-1/2" ? "draw" : "notify");
+        playSound("end", {fallback: result.result === "1/2-1/2" ? "draw" : "notify"});
       } catch (error) {
         if (y.current !== run) return;
         run.abort();
@@ -194,7 +201,7 @@ function Application() {
             marginLeft: "5px",
             opacity: 0.7
           },
-          children: "1.4"
+          children: "1.4.1"
         })]
       }), G.jsxs("nav", {
         className: "flex gap-1",
@@ -712,6 +719,16 @@ function SettingsView({
     children: [G.jsx("h2", {
       className: "pt-2 text-2xl font-black",
       children: "Configurações"
+    }), G.jsx("button", {
+      type: "button",
+      className: "rounded-xl bg-[#3d3a37] px-4 py-3 font-bold",
+      onClick: () => {
+        B({ ...A, pieceSet: sp.pieceSet });
+        qb(defaultSoundPack);
+        e(defaultSoundPack);
+        playSound("move");
+      },
+      children: "Restaurar peças e sons da 1.1"
     }), a("Usar bases públicas (Lichess)", A.usePublicBases, c => B({
       ...A,
       usePublicBases: c
@@ -794,7 +811,7 @@ function SettingsView({
         children: "Peças"
       }), G.jsx("div", {
         className: "cap-pieces",
-        children: [["torneio","Torneio"],["cburnett", "Cburnett"], ["merida", "Merida"]].map(([c, o]) => G.jsx("button", {
+        children: [["cburnett", "Cburnett"], ["merida", "Merida"], ["torneio", "Torneio"]].map(([c, o]) => G.jsx("button", {
           type: "button",
           onClick: () => B({
             ...A,
@@ -804,6 +821,9 @@ function SettingsView({
           className:"font-bold",
           children: [G.jsx("img",{src:pieceSets[c].wn,alt:""}),o]
         }, c))
+      }), G.jsx(LocalPieces, {
+        selected:A.pieceSet,
+        select:pack=>B(old=>({...old,pieceSet:pack}))
       })]
     }), G.jsxs("div", {
       className: "rounded-2xl bg-[#272522] p-4",
@@ -849,10 +869,10 @@ function SettingsView({
         children: "Pacote de sons"
       }), G.jsx("p", {
         className: "text-sm text-[var(--dim)]",
-        children: "Batida de madeira sintetizada, no caráter do som padrão de tabuleiro. Toque nos testes abaixo e escolha o mais parecido."
+        children: "Madeira clássica é o som da versão 1.1. Use os botões abaixo para ouvir cada lance."
       }), G.jsx("div", {
         className: "mt-2 flex flex-wrap gap-2",
-        children: [["torneio","Torneio"],["classica", "Madeira clássica"], ["seca", "Seca e grave"]].map(([c, o]) => G.jsx("button", {
+        children: [["classica", "Madeira clássica"], ["seca", "Seca e grave"], ["torneio", "Torneio"]].map(([c, o]) => G.jsx("button", {
           type: "button",
           onClick: () => {
             qb(c), e(c), D("move");
@@ -861,6 +881,9 @@ function SettingsView({
           className: `rounded-full px-3 py-2 font-bold ${w === c ? "bg-[var(--accent)] text-white" : "bg-[#3d3a37]"}`,
           children: o
         }, c))
+      }), G.jsx(LocalSounds, {
+        selected: w,
+        select: pack => {qb(pack); e(pack)}
       }), G.jsx("p", {
         className: "mt-4 font-bold",
         children: "Testar sons"

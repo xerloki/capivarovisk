@@ -44,14 +44,14 @@ function ReviewPage({
       J(null), u(null), H(!1), R(null), D(EB => {
         if (!AA && GA > EB && GA >= 0) {
           let PB = A.moves[GA];
-          if (PB) playReviewMove(PB.san, PB.category);
+          if (PB) playReviewMove(PB.san, PB.category, PB.color !== a);
         } else if (!AA && GA !== EB && GA >= 0) {
           let PB = A.moves[GA];
-          if (PB) playSound(soundForMove(PB.san));
+          if (PB) playSound(soundForMove(PB.san, PB.color !== a));
         }
         return GA;
       });
-    }, [A.moves]);
+    }, [A.moves, a]);
   tA.useEffect(() => {
     if (!o) return;
     let P = setInterval(() => {
@@ -59,12 +59,12 @@ function ReviewPage({
         if (AA >= A.moves.length - 1) return n(!1), AA;
         let hA = AA + 1,
           GA = A.moves[hA];
-        if (GA) playReviewMove(GA.san, GA.category);
+        if (GA) playReviewMove(GA.san, GA.category, GA.color !== a);
         return hA;
       });
     }, 1100);
     return () => clearInterval(P);
-  }, [o, A.moves]), tA.useEffect(() => {
+  }, [o, A.moves, a]), tA.useEffect(() => {
     let P = AA => {
       if (AA.key === "ArrowRight") NA(e + 1);else if (AA.key === "ArrowLeft") NA(e - 1);else if (AA.key === "f" || AA.key === "F") c(hA => hA === "w" ? "b" : "w");
     };
@@ -162,10 +162,10 @@ function ReviewPage({
     rB = async P => {
       if (F && L) {
         if(P!==L.bestUci && equivalentMove(A.evals[L.ply]?.lines,P)){
-          playSound("brilliant"); R("Boa! Sua alternativa é equivalente na análise do Stockfish. A primeira opção foi "+L.bestSanPt+"."); H(false); return;
+          playSound("correct"); R("Boa! Sua alternativa é equivalente na análise do Stockfish. A primeira opção foi "+L.bestSanPt+"."); H(false); return;
         }
-        if (P === L.bestUci) playSound("brilliant"), R(`Isso! ${L.bestSanPt} era o lance da máquina. ${L.comment}`), H(!1);else {
-          playSound("blunder");
+        if (P === L.bestUci) playSound("correct"), R(`Isso! ${L.bestSanPt} era o lance da máquina. ${L.comment}`), H(!1);else {
+          playSound("decline");
           let AA = (() => {
             try {
               let GA = new oA(L.fenBefore).move({
@@ -190,7 +190,7 @@ function ReviewPage({
             promotion: P[4]
           });
         if (!hA) return;
-        playSound(soundForMove(hA.san));
+        playSound(soundForMove(hA.san, hA.color !== a));
         let GA = AA.fen();
         J(GA);
         let EB = terminalStatus(GA);
