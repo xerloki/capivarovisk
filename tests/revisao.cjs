@@ -43,9 +43,11 @@ function load(){
     },localStorage:{getItem:()=>null,setItem:()=>{}},navigator:{hardwareConcurrency:2}};
   env.self=env;
   vm.runInNewContext(code.slice(0,mount)+`globalThis.api={
-    parse:Yv,book:tj,demo:ep,review:$5,engine:Vv,Pool:Un,privacyLabel,
-    repetitionDraw,spentSeconds,format:Lv,board:l5,reviewPage:np,
-    hooks:h=>{tA=h;mg=h},usePool:p=>Xn=Promise.resolve(p)
+    openingData,preferEvaluation,equivalentMove,decisionAccuracy,readUciLine,lossCategory,classifyMove,tournamentSet,rankCriticalPositions,
+    samples:()=>[Fv(JSON.parse(Fp).games).length,Hv(Hp).length],
+    parse:parseGame,book:localOpening,demo:ep,review:analyzeGame,engine:getEngine,Pool:EnginePool,privacyLabel,
+    repetitionDraw,spentSeconds,format:formatControl,board:ChessBoard,reviewPage:ReviewPage,
+    hooks:h=>{tA=h;mg=h},usePool:p=>enginePromise=Promise.resolve(p)
   };})();`,env);
   return env.api;
 }
@@ -160,4 +162,60 @@ test('Treino • esconder a resposta e permitir revelá-la',()=>{
   assert.doesNotMatch(text(),/Pontos esperados|Lance da máquina:/);
   button('Mostrar o lance da máquina').props.onClick();
   assert.ok(text().includes(move.bestSanPt));
+});
+test('Base offline • cobre todos os códigos ECO sem nomes antecipados',()=>{
+  const records=Object.values(app.openingData.positions).filter(Boolean);
+  assert.equal(app.openingData.lines,3865);
+  assert.equal(new Set(records.map(pair=>pair[0])).size,500);
+  assert.equal(Object.keys(app.openingData.positions).length,7982);
+  assert.match(app.book(app.parse('1. e4 c6 2. d4 d5 3. e5 Bf5 *')).variation,/Caro-Kann/);
+  assert.ok(app.samples().every(count=>count>0));
+});
+test('Alternativas • equivalência limitada a 10 centipeões em profundidades próximas',()=>{
+  const first={depth:15,pv:['e2e4'],cp:34,mate:null};
+  const candidate={depth:14,pv:['d2d4'],cp:24,mate:null};
+  const accepts=overrides=>app.equivalentMove([first,{...candidate,...overrides}],'d2d4');
+  assert.ok(accepts({}));
+  assert.ok(!accepts({cp:23}));
+  assert.ok(!accepts({depth:12}));
+  assert.ok(!accepts({mate:-2,cp:null}));
+});
+test('Reanálise • preserva resultados profundos e detecta troca de primeira escolha',()=>{
+  const score=(depth,cp,uci)=>({depth,lines:[{depth,cp,pv:[uci],mate:null}]});
+  const before=score(14,31,'d2d4');
+  assert.equal(app.preferEvaluation(before,score(12,45,'e2e4')),before);
+  const updated=app.preferEvaluation(before,score(17,-95,'e2e4'));
+  assert.ok(updated.refinement.changed && updated.refinement.volatile);
+  assert.equal(updated.refinement.from,14);
+});
+test('Classificação • evita premiar um sacrifício instável',()=>{
+  const move={loss:0,epBest:.78,epAfter:.78,epSecond:.56,rating:1500,ply:12,
+    piece:'n',gross:3,see:-2,legalCount:26,isEngineBest:true};
+  assert.equal(app.classifyMove({...move,consistent:true}).category,'brilliant');
+  assert.equal(app.classifyMove({...move,consistent:false}).category,'best');
+  assert.equal(app.classifyMove({...move,loss:.23,isBook:true,isEngineBest:false}).category,'blunder');
+});
+test('Limites e precisão • lances forçados não aumentam a média',()=>{
+  assert.equal(app.decisionAccuracy([{forced:true,accuracy:100},{forced:false,accuracy:66}]),66);
+  assert.deepEqual([.03,.05,.10,.20,.21].map(app.lossCategory),['excellent','good','inaccuracy','mistake','blunder']);
+  assert.equal(app.readUciLine('info depth 15 multipv 1 score cp 94 pv d7d5',false).cp,-94);
+});
+test('Tabuleiro • arraste legal e ilegal nas duas orientações',()=>{
+  const pieces=Object.values(app.tournamentSet());
+  assert.equal(new Set(pieces).size,12);
+  for(const orientation of ['w','b']){
+    const {a,render}=fixture();
+    const played=[];
+    const props={fen:a.parse('1. e4 *').startFen,orientation,interactive:true,onMove:uci=>played.push(uci)};
+    const nodes=render(a.board,props), board=nodes[0].props;
+    const source=nodes.find(el=>el?.props?.['data-square']==='e2').props;
+    const currentTarget={closest:()=>({getBoundingClientRect:()=>({width:800,height:800,left:0,top:0})})};
+    const pointer=(x,y)=>({button:0,pointerId:1,currentTarget,clientX:orientation==='w'?x:800-x,clientY:orientation==='w'?y:800-y});
+    for(const row of [250,450]){
+      source.onPointerDown(pointer(450,650));
+      board.onPointerMove(pointer(450,row));
+      board.onPointerUp(pointer(450,row));
+    }
+    assert.deepEqual(played,['e2e4']);
+  }
 });
