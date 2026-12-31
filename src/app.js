@@ -840,7 +840,10 @@ function SettingsView({
       }), G.jsx(LocalPieces, {
         selected:A.pieceSet,
         select:pack=>B(old=>({...old,pieceSet:pack}))
-      })]
+      }), G.jsx("p", {
+        className: "mt-4 font-bold",
+        children: "Selos de classificação"
+      }), G.jsx(LocalBadges, {})]
     }), G.jsxs("div", {
       className: "rounded-2xl bg-[#272522] p-4",
       children: [G.jsxs("div", {

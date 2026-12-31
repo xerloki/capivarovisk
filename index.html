@@ -982,10 +982,34 @@ var jb=I(fB());var Fn="data:image/webp;base64,UklGRkzjAABXRUJQVlA4IEDjAABQ9gOdAS
 ;
 // src/badges.js
 var eA = I(wB());
+let localBadges = null, pendingBadges = null;
+function loadBadgePack() {
+  if (!pendingBadges) pendingBadges = assetStore("badges").then(pack => {
+    if (pack instanceof Map && BC.every(k => typeof pack.get(k) === "string" && pack.get(k).startsWith("data:image/svg+xml;base64,"))) {
+      localBadges = Object.fromEntries(pack);
+      window.dispatchEvent(new Event("cap-badges"));
+    }
+  }).catch(() => {});
+  return pendingBadges;
+}
+loadBadgePack();
 function MoveBadge({
   category: A,
   className: B
 }) {
+  let [, setTick] = jb.useState(0);
+  jb.useEffect(() => {
+    let fn = () => setTick(t => t + 1);
+    window.addEventListener("cap-badges", fn);
+    return () => window.removeEventListener("cap-badges", fn);
+  }, []);
+  if (localBadges?.[A]) return eA.jsx("img", {
+    src: localBadges[A],
+    alt: categories[A].label,
+    title: categories[A].label,
+    draggable: !1,
+    className: B
+  });
   let g = categories[A],
     C = {
       brilliant: "!!",
@@ -1165,6 +1189,83 @@ function Ue({
     "aria-hidden": !0,
     children: e
   });
+}
+
+// Pacote local de selos: os arquivos ficam só neste navegador (IndexedDB),
+// nunca são enviados nem publicados junto com o site.
+const badgeFileKeys = [
+  ["brilliant", /brilliant|brilhante/], ["tricky", /tricky|traicoeiro|interesting/],
+  ["great", /great|excelente/], ["best", /best|melhor/], ["excellent", /excellent|otimo/],
+  ["good", /good|bom/], ["book", /book|livro/], ["inaccuracy", /inaccuracy|imprecisao/],
+  ["mistake", /mistake|erro/], ["miss", /miss|chance/], ["blunder", /blunder|capivarada/]
+];
+function matchBadgeFiles(files) {
+  const selected = new Map();
+  for (const file of files) {
+    if (!/\.svg$/i.test(file.name)) continue;
+    const name = file.name.toLowerCase();
+    if (/classic|coral|missed_win/.test(name)) continue;
+    const hit = badgeFileKeys.find(([, re]) => re.test(name));
+    if (!hit) continue;
+    if (!selected.has(hit[0])) selected.set(hit[0], file);
+  }
+  const missing = BC.filter(k => !selected.has(k));
+  if (missing.length) throw Error("Faltam os selos: " + missing.map(k => categories[k].label).join(", ") + ". Selecione os 11 SVG de classificação juntos.");
+  return selected;
+}
+async function readBadgeFile(file) {
+  if (!file.size || file.size > 262144) throw Error("Confira o tamanho de " + file.name + " (máx. 256 KB).");
+  const text = await file.text();
+  if (!/<svg[\s>]/i.test(text) || /<script|<foreignObject|\son\w+\s*=|href\s*=\s*["'](?!#)/i.test(text))
+    throw Error(file.name + " não é um SVG simples e seguro.");
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return "data:image/svg+xml;base64," + btoa(bin);
+}
+function LocalBadges() {
+  let [busy, setBusy] = jb.useState(!0), [status, setStatus] = jb.useState(""), [active, setActive] = jb.useState(!1);
+  jb.useEffect(() => { loadBadgePack().then(() => { setBusy(!1); setActive(!!localBadges); }); }, []);
+  async function importPack(input) {
+    const files = Array.from(input.files);
+    input.value = "";
+    if (!files.length) return;
+    setBusy(!0);
+    try {
+      const pack = new Map();
+      for (const [key, file] of matchBadgeFiles(files)) pack.set(key, await readBadgeFile(file));
+      try {
+        await assetStore("badges", pack);
+        setStatus("Os 11 selos foram verificados e salvos neste navegador.");
+      } catch { setStatus("O navegador não conseguiu salvar. Selos disponíveis só nesta sessão."); }
+      localBadges = Object.fromEntries(pack);
+      setActive(!0);
+      window.dispatchEvent(new Event("cap-badges"));
+    } catch (error) { setStatus(error.message); }
+    finally { setBusy(!1); }
+  }
+  async function removePack() {
+    setBusy(!0);
+    try { await assetStore("badges", new Map()); } catch {}
+    localBadges = null;
+    setActive(!1);
+    setStatus("Selos locais removidos; voltaram os selos originais do Capivarovisk.");
+    window.dispatchEvent(new Event("cap-badges"));
+    setBusy(!1);
+  }
+  return eA.jsxs("details", {className: "cap-local", open: active || !!status || undefined, children: [
+    eA.jsx("summary", {children: "Meus selos de classificação (SVG)" + (active ? " · ativo" : "")}),
+    eA.jsx("p", {children: "Selecione os 11 SVG das categorias (brilliant, great, tricky, best, excellent, good, book, inaccuracy, mistake, miss e blunder). Eles ficam salvos só neste navegador e não são publicados com o site."}),
+    eA.jsx("input", {type: "file", multiple: !0, accept: ".svg,image/svg+xml", disabled: busy,
+      "aria-label": "Importar 11 selos SVG", onChange: event => importPack(event.currentTarget)}),
+    eA.jsx("p", {role: "status", children: status}),
+    active && eA.jsxs("div", {children: [
+      eA.jsx("div", {className: "cap-sound-list", children: BC.map(k => eA.jsx(re, {category: k, size: 30}, k))}),
+      eA.jsx("div", {className: "cap-sound-list", children: [
+        eA.jsx("button", {type: "button", className: "cap-sound-button", disabled: busy, onClick: removePack, children: "Remover selos locais"})
+      ]})
+    ]})
+  ]});
 }
 
 ;
@@ -6320,7 +6421,10 @@ function SettingsView({
       }), G.jsx(LocalPieces, {
         selected:A.pieceSet,
         select:pack=>B(old=>({...old,pieceSet:pack}))
-      })]
+      }), G.jsx("p", {
+        className: "mt-4 font-bold",
+        children: "Selos de classificação"
+      }), G.jsx(LocalBadges, {})]
     }), G.jsxs("div", {
       className: "rounded-2xl bg-[#272522] p-4",
       children: [G.jsxs("div", {
