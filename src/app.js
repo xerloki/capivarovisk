@@ -81,6 +81,18 @@ function Application() {
     y.current?.abort();
     y.current = null;
   };
+  const navStack = DA.useRef([]), navPrev = DA.useRef("home"), navBack = DA.useRef(false);
+  DA.useEffect(() => {
+    if (navBack.current) navBack.current = false;
+    else if (navPrev.current !== B) navStack.current.push(navPrev.current);
+    navPrev.current = B;
+  }, [B]);
+  const goBack = () => {
+    cancelReview();
+    playSound("click");
+    navBack.current = true;
+    g(navStack.current.pop() ?? "home");
+  };
   const navigate = target => {
     cancelReview();
     playSound("click");
@@ -197,7 +209,14 @@ function Application() {
     style: wA,
     children: [G.jsxs("header", {
       className: "mx-auto flex w-full max-w-5xl items-center justify-between px-4 pb-1 pt-safe",
-      children: [G.jsx("button", {
+      children: [B !== "home" && G.jsx("button", {
+        type: "button",
+        onClick: goBack,
+        "aria-label": "Voltar",
+        title: "Voltar",
+        className: "mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-2xl font-black text-white/90 active:bg-white/10",
+        children: "←"
+      }), G.jsx("button", {
         type: "button",
         onClick: () => navigate(Q ? "summary" : "home"),
         className: "py-2 text-lg font-black tracking-tight",
@@ -207,7 +226,7 @@ function Application() {
             marginLeft: "5px",
             opacity: 0.7
           },
-          children: "1.4.4"
+          children: "1.4.5"
         })]
       }), G.jsxs("nav", {
         className: "flex gap-1",
