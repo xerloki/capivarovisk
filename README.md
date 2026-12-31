@@ -30,7 +30,7 @@ Grátis, sem cadastro e sem instalar nada. A análise roda no seu próprio apare
 
 ## Versão 1.4.3
 
-A revisão ficou mais perto da experiência do Chess.com: os selos de classificação ficaram menores no canto da casa (e na lista de lances), o selo de Chance Perdida virou relógio, surgiram as setas grossas de ameaça em vermelho — inclusive em L para cavalo — e a seta do lance da máquina em laranja, cada uma com seu interruptor. Em Configurações, **Meus selos de classificação (SVG)** permite carregar um conjunto próprio de 11 selos, salvo só no navegador do visitante. No computador, os botões de navegação (início, anterior, reproduzir, próximo, fim e virar tabuleiro) saíram de baixo do tabuleiro e foram para o rodapé do painel lateral.
+A revisão ficou mais perto da experiência do Chess.com: os selos de classificação ficaram menores no canto da casa (e na lista de lances), os selos são os desenhados pelo próprio Nazareno, surgiram as setas grossas de ameaça em vermelho — inclusive em L para cavalo — e a seta do lance da máquina em laranja, cada uma com seu interruptor. Em Configurações, **Meus selos de classificação (SVG)** permite carregar um conjunto próprio de 11 selos, salvo só no navegador do visitante. No computador, os botões de navegação (início, anterior, reproduzir, próximo, fim e virar tabuleiro) saíram de baixo do tabuleiro e foram para o rodapé do painel lateral.
 
 ## Versão 1.4.2
 
