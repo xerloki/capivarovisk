@@ -30,10 +30,23 @@ Grátis, sem cadastro e sem instalar nada. A análise roda no seu próprio apare
 
 ## Telas
 
+Prints reais do site, sem maquiagem:
+
 <div align="center">
-<img src="docs/tela-inicial.svg" alt="Tela inicial do Capivarovisk no computador: PGN, modos de análise e importação por nome de usuário" width="820">
+<img src="docs/tela-inicial.svg" alt="Print real da tela inicial do Capivarovisk no computador" width="860">
+<br><em>Tela inicial no computador: PGN, modos de análise e importação por nome de usuário.</em>
 <br><br>
-<img src="docs/revisao.svg" alt="Revisão de partida do Capivarovisk: tabuleiro grande, barra de avaliação e classificação dos lances" width="820">
+<img src="docs/resumo.svg" alt="Print real do resumo da partida no Capivarovisk" width="860">
+<br><em>Resumo da partida: precisão, rating estimado, gráfico de avaliação e classificação dos lances.</em>
+<br><br>
+<img src="docs/revisao.svg" alt="Print real da revisão de partida no Capivarovisk" width="860">
+<br><em>Revisão lance a lance: tabuleiro grande e fixo, barra de avaliação, painel com a conta dos pontos esperados e tela cheia.</em>
+<br><br>
+<img src="docs/lance-brilhante.svg" alt="Print real de um lance brilhante na revisão do Capivarovisk" width="860">
+<br><em>Um lance brilhante de verdade: 10. Cxb5 do Morphy no Jogo da Ópera.</em>
+<br><br>
+<img src="docs/celular.svg" alt="Print real do Capivarovisk no celular" width="340">
+<br><em>No celular, a mesma ferramenta em coluna única.</em>
 </div>
 
 ## Compartilhando um lance brilhante
