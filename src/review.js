@@ -7,7 +7,8 @@ function ReviewPage({
   categoryNav: Q,
   boardTheme: C,
   pieceSet: f,
-  onBackToSummary: w
+  onBackToSummary: w,
+  onNewGame
 }) {
   let [e, D] = tA.useState(B),
     [a, c] = tA.useState("w"),
@@ -256,6 +257,11 @@ function ReviewPage({
           onClick: w,
           className: "rounded-full bg-[#3d3a37] px-4 py-2 font-bold",
           children: "← Resumo"
+        }), N.jsx("button", {
+          type: "button",
+          onClick: onNewGame,
+          className: "rounded-full bg-[var(--accent)] px-4 py-2 font-bold text-white",
+          children: "Analisar outra partida"
         }), N.jsxs("span", {
           className: "max-w-[45%] truncate text-sm text-[var(--dim)]",
           children: [A.openingEco, " ", A.openingName]
@@ -273,7 +279,11 @@ function ReviewPage({
             size: 20
           })
         })]
-      }), N.jsx(pC, {
+      }), e === A.moves.length - 1 && (() => { const ri = resultInfo(A); return N.jsxs("div", {
+        className: "mb-2 rounded-2xl bg-[#272522] px-4 py-3 text-center ring-1 ring-[var(--accent)]/50",
+        children: [N.jsx("p", {className: "text-lg font-black", children: "🏁 " + ri.headline}),
+          N.jsx("p", {className: "text-sm text-[var(--dim)]", children: ri.detail})]
+      }); })(), N.jsx(pC, {
         text: TC,
         compact: !0
       }), jC && L && N.jsx("div", {

@@ -2,7 +2,7 @@
 
 <img src="og.jpg" alt="Capivarovisk — capivara treinadora de óculos e cachecol verde ao lado de um tabuleiro de xadrez" width="820">
 
-# Capivarovisk 1.4.3
+# Capivarovisk 1.4.4
 
 **Revisão de partidas de xadrez com classificação de lances, precisão e uma treinadora capivara.**
 
@@ -27,6 +27,10 @@ Grátis, sem cadastro e sem instalar nada. A análise roda no seu próprio apare
 - **Histórico local** das análises no seu aparelho e exportação do PGN anotado.
 - **Bases públicas do Lichess opcionais** (explorador de aberturas, tablebase de finais e avaliação em nuvem), desligadas por padrão. Para analisar sem enviar posições, mantenha desligados tanto as bases públicas quanto o reforço em nuvem.
 
+
+## Versão 1.4.4
+
+O resultado final ficou visível: o resumo e o último lance da revisão mostram quem venceu e como — xeque-mate, tempo, desistência, abandono ou empate (acordo, rei afogado, repetição, material insuficiente), lido do cabeçalho Termination do PGN e da posição final. E dá para voltar direto para analisar outra partida, com botão no cabeçalho da revisão e no resumo.
 
 ## Versão 1.4.3
 

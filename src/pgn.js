@@ -107,3 +107,29 @@ function formatControl(A) {
     C = g >= 60 ? `${Math.floor(g / 60)} min` + (g % 60 ? " " + g % 60 + " s" : "") : `${g} s`;
   return Q ? `${C} + ${Q} s` : C;
 }
+
+// Resultado final legível: quem ganhou e como (mate, tempo, abandono, empate...).
+function resultInfo(A) {
+  const result = A.result ?? A.headers?.Result ?? "*";
+  const term = String(A.headers?.Termination ?? "");
+  const last = A.moves?.[A.moves.length - 1];
+  const winner = result === "1-0" ? A.white : result === "0-1" ? A.black : null;
+  const loser = result === "1-0" ? A.black : result === "0-1" ? A.white : null;
+  let reason = null;
+  const t = term.toLowerCase();
+  if (/checkmate|xeque-mate|mate/.test(t) || last?.san?.includes("#")) reason = "xeque-mate";
+  else if (/time|timeout|tempo|flag/.test(t)) reason = "tempo";
+  else if (/resign|abandon|desist/.test(t)) reason = /abandon/.test(t) ? "abandono do adversário" : "desistência";
+  else if (/stalemate|afogad/.test(t)) reason = "rei afogado";
+  else if (/repetition|repeti/.test(t)) reason = "repetição de posição";
+  else if (/insufficient|material/.test(t)) reason = "material insuficiente";
+  else if (/agreement|acordo|draw/.test(t)) reason = "acordo";
+  else if (last && terminalStatus(last.fenAfter) === "draw") reason = "posição empatada";
+  if (result === "1/2-1/2") return {headline: "Empate", detail: reason ? `Empate por ${reason} · ½–½` : "½–½", winner: null};
+  if (winner) return {
+    headline: `${winner} venceu`,
+    detail: `${result.replace("-", "–")}${reason ? ` · por ${reason}` : ""}${loser ? ` contra ${loser}` : ""}`,
+    winner
+  };
+  return {headline: "Partida em andamento", detail: "Resultado não informado no PGN", winner: null};
+}

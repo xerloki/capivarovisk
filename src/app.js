@@ -207,7 +207,7 @@ function Application() {
             marginLeft: "5px",
             opacity: 0.7
           },
-          children: "1.4.3"
+          children: "1.4.4"
         })]
       }), G.jsxs("nav", {
         className: "flex gap-1",
@@ -338,7 +338,8 @@ function Application() {
       categoryNav: d,
       boardTheme: t.boardTheme,
       pieceSet: t.pieceSet,
-      onBackToSummary: () => g("summary")
+      onBackToSummary: () => g("summary"),
+      onNewGame: () => g("home")
     }), B === "history" && G.jsx(HistoryView, {
       onOpen: O => {
         C(O), g("summary");

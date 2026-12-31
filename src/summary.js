@@ -127,7 +127,11 @@ function SummaryPage({
       children: S.jsx(pC, {
         text: A.summary
       })
-    }), S.jsx("div", {
+    }), (() => { const ri = resultInfo(A); return S.jsxs("div", {
+      className: "mt-4 rounded-2xl bg-[#272522] px-4 py-3 text-center ring-1 ring-white/10",
+      children: [S.jsx("p", {className: "text-xl font-black", children: ri.headline}),
+        S.jsx("p", {className: "text-sm text-[var(--dim)]", children: ri.detail})]
+    }); })(), S.jsx("div", {
       className: "mt-4",
       children: S.jsx(EvalChart, {
         review: A,
@@ -309,7 +313,7 @@ function SummaryPage({
         className: "flex items-center justify-center gap-2 rounded-2xl bg-[#3d3a37] px-4 py-3 text-lg font-bold shadow",
         children: [S.jsx(Aa, {
           size: 24
-        }), " Nova partida"]
+        }), " Analisar outra partida"]
       })]
     }), w && S.jsx("p", {
       role: "status",
