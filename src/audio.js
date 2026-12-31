@@ -1,3 +1,4 @@
+const defaultSoundPack = "classica";
 var Tb = {
     torneio:{baseFreq:264,decay:0.085,bright:3200,gain:0.82},
     classica: {
@@ -13,7 +14,8 @@ var Tb = {
       gain: 1.05
     }
   },
-  Hn = ["seca","classica","torneio"].find(key=>key===localStorage.getItem("revisao-sound-pack")) || "torneio",
+  savedSoundPack = localStorage.getItem("revisao-sound-pack"),
+  Hn = savedSoundPack === "local" || Object.prototype.hasOwnProperty.call(Tb, savedSoundPack) ? savedSoundPack : defaultSoundPack,
   Xv = localStorage.getItem("revisao-muted") === "1",
   iQ = Number(localStorage.getItem("revisao-volume") ?? "0.9");
 if (!Number.isFinite(iQ)) iQ = 0.9;
@@ -102,7 +104,7 @@ function yB(A, B) {
   t.gain.setValueAtTime(0.0001, A), t.gain.linearRampToValueAtTime(f * 0.4, A + 0.002), t.gain.exponentialRampToValueAtTime(0.0001, A + Math.min(0.07, B.decay)), o.connect(n).connect(t).connect(lg), o.start(A, Math.random() * 0.3), o.stop(A + 0.09);
 }
 function hB(A, B, g, Q = 0.2) {
-  let C = Tb[Hn];
+  let C = Tb[Hn] ?? Tb.classica;
   yB(A, {
     freq: B,
     gain: g,
@@ -131,7 +133,7 @@ function tournamentTap(event,at){
 }
 function playEvent(A, B) {
   if(Hn==="torneio"&&tournamentTap(A,B))return;
-  let g = Tb[Hn],
+  let g = Tb[Hn] ?? Tb.classica,
     Q = {
       freq: g.baseFreq,
       decay: g.decay,
@@ -239,26 +241,148 @@ function playEvent(A, B) {
 }
 function playSound(A, B) {
   if (Xv && !B?.force) return;
+  const useFile = B?.preview || Hn === "local";
+  const key = A === "checkmate" ? "end" : A;
+  if (A === "click" && !(useFile && importedBuffers.has(key))) return;
   let g = performance.now();
   if (!B?.force && g - Vb < 45) return;
   let Q = _b();
   if (!Q) return;
-  Vb = g, playEvent(A, Q.currentTime + 0.001);
+  if (A !== "click") Vb = g;
+  const at = Q.currentTime + 0.001;
+  if (useFile && playImported(key, at)) return;
+  if (A === "opponent" && useFile && playImported("move", at)) return;
+  if (A === "checkmate" && useFile && playImported("check", at)) return;
+  const fallback = {correct:"brilliant",decline:"blunder",end:"notify",premove:"move",opponent:"move"};
+  playEvent(B?.fallback ?? fallback[A] ?? A, at);
 }
-function soundForMove(A) {
+function soundForMove(A, opponent = false) {
   if (A.includes("#")) return "checkmate";
   if (A.includes("+")) return "check";
   if (A.startsWith("O-O")) return "castle";
   if (A.includes("=")) return "promote";
   if (A.includes("x")) return "capture";
-  return "move";
+  return opponent ? "opponent" : "move";
 }
-function playReviewMove(A, B) {
+function playReviewMove(A, B, opponent = false) {
   if (aa) clearTimeout(aa), aa = null;
-  if (playSound(soundForMove(A)), B === "brilliant" || B === "blunder") {
+  if (playSound(soundForMove(A, opponent)), B === "brilliant" || B === "blunder") {
     let g = B;
     aa = setTimeout(() => {
       aa = null, playSound(g);
     }, 230);
   }
+}
+
+// Os efeitos importados ficam no navegador. O pacote clássico cobre lacunas.
+const soundFiles = {
+  start: ["game-start", "Início"], end: ["game-end", "Fim"],
+  move: ["move-self", "Lance"], opponent: ["move-opponent", "Adversário"],
+  drawOffer: ["drawoffer", "Oferta de empate"], tenSeconds: ["tenseconds", "Dez segundos"],
+  premove: ["premove", "Pré-lance"],
+  capture: ["capture", "Captura"], castle: ["castle", "Roque"],
+  check: ["move-check", "Xeque"], promote: ["promote", "Promoção"],
+  illegal: ["illegal", "Ilegal"], notify: ["notify", "Aviso"],
+  correct: ["correct", "Acerto"], decline: ["decline", "Erro"], click: ["click", "Clique"]
+};
+const soundByName = new Map(Object.entries(soundFiles).map(([event,[name]])=>[name+".mp3",event]));
+const importedBuffers = new Map();
+const originalBytes = new Map();
+function soundKey(file){
+  if(!file.size || file.size > 1024*1024) return;
+  return soundByName.get(file.name.toLowerCase());
+}
+async function decodeEffects(entries){
+  const decoder = new OfflineAudioContext(1,1,44100);
+  let count = 0;
+  for(const [event,source] of entries){
+    if(!Object.prototype.hasOwnProperty.call(soundFiles,event))continue;
+    try {
+      const bytes = source instanceof ArrayBuffer ? source : await source.arrayBuffer();
+      const buffer = await decoder.decodeAudioData(bytes.slice(0));
+      if(buffer.duration<=0 || buffer.duration>5 || buffer.numberOfChannels>2)continue;
+      originalBytes.set(event,bytes);
+      importedBuffers.set(event,buffer);
+      count++;
+    } catch { /* Um arquivo inválido não impede a leitura dos demais. */ }
+  }
+  return count;
+}
+let pendingEffects;
+function loadEffects(){
+  if(!pendingEffects) pendingEffects=assetStore("sounds").then(saved=>saved?.size ? decodeEffects(saved) : 0).catch(()=>0);
+  return pendingEffects;
+}
+if(Hn==="local")loadEffects();
+function playImported(event,at){
+  const buffer = importedBuffers.get(event);
+  if(!buffer)return false;
+  const node=JB.createBufferSource();
+  node.buffer=buffer;
+  node.connect(lg);
+  node.start(at);
+  return true;
+}
+function LocalSounds({selected,select}){
+  const [message,setMessage]=DA.useState("");
+  const [busy,setBusy]=DA.useState(true);
+  DA.useEffect(()=>{loadEffects().then(()=>setBusy(false))},[]);
+  async function importFiles(input){
+    const files=Array.from(input.files);
+    input.value="";
+    if(!files.length)return;
+    setBusy(true);
+    const entries=new Map();
+    for(const file of files){
+      const event=soundKey(file);
+      if(event)entries.set(event,file);
+    }
+    try{
+      const count=await decodeEffects(entries);
+      if(!count){
+        setMessage("Nenhum efeito válido. Confira os nomes, o formato e a duração.");
+        return;
+      }
+      select("local");
+      try {
+        await assetStore("sounds",originalBytes);
+        setMessage(count+" de "+files.length+" arquivo(s) carregado(s).");
+      } catch {
+        setMessage("Sons disponíveis só nesta sessão. O navegador não conseguiu salvá-los.");
+      }
+    } catch {setMessage("Não foi possível decodificar o áudio neste navegador.")}
+    finally {setBusy(false)}
+  }
+  async function clearFiles(){
+    setBusy(true);
+    let status="Efeitos removidos.";
+    try {await assetStore("sounds",new Map())}
+    catch {status="Efeitos removidos desta sessão. Não foi possível verificar o armazenamento."}
+    importedBuffers.clear();
+    originalBytes.clear();
+    if(selected==="local")select(defaultSoundPack);
+    setMessage(status);
+    setBusy(false);
+  }
+  const buttons=[...importedBuffers.keys()].map(event=>G.jsx("button",{
+    type:"button",className:"cap-sound-button",onClick:()=>playSound(event,{force:true,preview:true}),
+    children:"▶ "+soundFiles[event][1]
+  },event));
+  return G.jsxs("details",{className:"cap-local",open:selected==="local"||!!message||undefined,children:[
+    G.jsx("summary",{children:"Meus sons (MP3)"+(selected==="local"?" · ativo":"")}),
+    G.jsx("p",{children:"Escolha um ou mais efeitos de até 5 segundos e 1 MB cada. Eles ficam neste navegador. O som Madeira clássica cobre os lances sem arquivo."}),
+    G.jsx("input",{type:"file",multiple:true,accept:".mp3,audio/mpeg",disabled:busy,
+      "aria-label":"Importar efeitos MP3",onChange:event=>importFiles(event.currentTarget)}),
+    G.jsx("p",{role:"status",children:message}),
+    !!buttons.length&&G.jsxs("div",{className:"cap-sound-list",children:[
+      G.jsx("button",{type:"button",className:"cap-sound-button","aria-pressed":selected==="local",
+        onClick:()=>select("local"),children:selected==="local"?"Meus sons ativos":"Usar meus sons"}),
+      ...buttons,
+      G.jsx("button",{type:"button",disabled:busy,className:"cap-sound-button",onClick:clearFiles,children:"Remover MP3"})
+    ]}),
+    G.jsxs("details",{children:[G.jsx("summary",{children:"Nomes de arquivo aceitos"}),
+      ...Object.values(soundFiles).map(([name,label])=>G.jsx("p",{children:label+" · "+name+".mp3"},name)),
+      G.jsx("p",{children:"O adversário é o lado de cima do tabuleiro. Pré-lance, oferta de empate e aviso de dez segundos estão disponíveis apenas para ouvir."})
+    ]})
+  ]});
 }

@@ -424,3 +424,23 @@ var Kg = {
     };
   }
 };
+
+// Um banco por tipo. Um Map vazio remove apenas o conjunto indicado.
+function assetStore(kind, data){
+  return new Promise((resolve,reject)=>{
+    const open = indexedDB.open("capivarovisk-"+kind,1);
+    open.onupgradeneeded = ()=>open.result.createObjectStore("files");
+    open.onerror = ()=>reject(open.error);
+    open.onsuccess = ()=>{
+      const db = open.result;
+      try {
+        const tx = db.transaction("files",data ? "readwrite" : "readonly");
+        const files = tx.objectStore("files");
+        const request = data ? data.size ? files.put(data,"pack") : files.delete("pack") : files.get("pack");
+        tx.oncomplete = ()=>resolve(request.result);
+        tx.onabort = ()=>reject(tx.error);
+      } catch(error){reject(error)}
+      finally {db.close()}
+    };
+  });
+}

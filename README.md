@@ -2,7 +2,7 @@
 
 <img src="og.jpg" alt="Capivarovisk — capivara treinadora de óculos e cachecol verde ao lado de um tabuleiro de xadrez" width="820">
 
-# Capivarovisk 1.4
+# Capivarovisk 1.4.1
 
 **Revisão de partidas de xadrez com classificação de lances, precisão e uma treinadora capivara.**
 
@@ -27,6 +27,16 @@ Grátis, sem cadastro e sem instalar nada. A análise roda no seu próprio apare
 - **Histórico local** das análises no seu aparelho e exportação do PGN anotado.
 - **Bases públicas do Lichess opcionais** (explorador de aberturas, tablebase de finais e avaliação em nuvem), desligadas por padrão. Para analisar sem enviar posições, mantenha desligados tanto as bases públicas quanto o reforço em nuvem.
 
+
+## Correção da versão 1.4.1
+
+As peças Cburnett e o som Madeira clássica voltaram a ser o padrão. A 1.4 salvava Torneio automaticamente, então as peças Torneio dessa versão voltam para Cburnett uma única vez. O pacote de som escolhido manualmente permanece salvo. Em Configurações, **Restaurar peças e sons da 1.1** recupera os dois padrões sem mudar o volume, o modo silencioso ou o histórico.
+
+Em **Configurações → Minhas peças (PNG)**, selecione as 12 imagens de um conjunto de uma só vez. Cada PNG deve ser quadrado, com até 1024 pixels de lado e 1 MB. O site verifica o conjunto antes de aplicá-lo. As imagens ficam no navegador e também aparecem nos cartões gerados.
+
+Em **Configurações → Meus sons (MP3)**, selecione seus próprios efeitos de até 5 segundos e 1 MB por arquivo. Os nomes aceitos aparecem na lista. Os sons ficam no navegador, em IndexedDB. O botão **Remover MP3** apaga o conjunto importado. As peças e o som padrão podem ser restaurados sem apagar os arquivos.
+
+O lance do lado de cima usa `move-opponent.mp3` se disponível. Na falta desse arquivo, usa `move-self.mp3`. Eventos sem arquivo usam Madeira clássica. Pré-lance, oferta de empate e aviso de dez segundos só têm prévia, pois a revisão não é uma partida ao vivo.
 
 ## Novidades da versão 1.4
 

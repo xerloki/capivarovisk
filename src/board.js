@@ -73,7 +73,7 @@ function ChessBoard(A) {
       badge: C,
       arrows: f = [],
       theme: w = "green",
-      pieceSet: e = "torneio",
+      pieceSet: e = "cburnett",
       interactive: D = !1,
       onMove: a,
       hintSquares: c = []
@@ -416,4 +416,99 @@ function EvalBar({
       children: e
     })]
   });
+}
+
+// Mantém a visualização disponível enquanto o conjunto local carrega.
+pieceSets.local = pieceSets.cburnett;
+const hasLocalPieces = ()=>pieceSets.local !== pieceSets.cburnett;
+const pieceKeys = Object.keys(pieceSets.cburnett);
+let pendingPieces;
+function loadPiecePack(){
+  if(!pendingPieces)pendingPieces=assetStore("pieces").then(pack=>{
+    if(pack instanceof Map && pieceKeys.every(key=>pack.get(key)?.startsWith("data:image/png;base64,"))){
+      pieceSets.local=Object.fromEntries(pack);
+    }
+  }).catch(()=>{});
+  return pendingPieces;
+}
+function matchPieceFiles(files){
+  const selected=new Map();
+  for(const file of files){
+    const match=/^([wb][kqrbnp])\.png$/i.exec(file.name);
+    if(!match)continue;
+    const key=match[1].toLowerCase();
+    if(selected.has(key))throw Error("Selecione apenas um conjunto de peças por vez.");
+    if(!file.size||file.size>1048576)throw Error("Confira o tamanho de "+file.name+".");
+    selected.set(key,file);
+  }
+  const missing=pieceKeys.filter(key=>!selected.has(key));
+  if(missing.length)throw Error("Faltam "+missing.map(key=>key+".png").join(", ")+". Selecione os 12 PNG juntos.");
+  return selected;
+}
+async function readPieceFile(file){
+  const bytes=await file.arrayBuffer();
+  const view=new DataView(bytes);
+  const invalid=Error("Use um PNG quadrado de até 1024 px para "+file.name+".");
+  if(view.byteLength<24 || view.getUint32(0)!==0x89504e47 || view.getUint32(4)!==0x0d0a1a0a ||
+     view.getUint32(12)!==0x49484452 || view.getUint32(16)!==view.getUint32(20) ||
+     !view.getUint32(16) || view.getUint32(16)>1024)throw invalid;
+  const src=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(invalid);
+    reader.readAsDataURL(new Blob([bytes],{type:"image/png"}));
+  });
+  const img=new Image();
+  img.src=src;
+  try {await img.decode()} catch {throw invalid}
+  return src;
+}
+function LocalPieces({selected,select}){
+  const [busy,setBusy]=DA.useState(true);
+  const [status,setStatus]=DA.useState("");
+  DA.useEffect(()=>{loadPiecePack().then(()=>setBusy(false))},[]);
+  async function importPack(input){
+    const files=Array.from(input.files);
+    input.value="";
+    if(!files.length)return;
+    setBusy(true);
+    try {
+      const pack=new Map();
+      for(const [key,file] of matchPieceFiles(files))pack.set(key,await readPieceFile(file));
+      try {
+        await assetStore("pieces",pack);
+        setStatus("As 12 peças foram verificadas e salvas.");
+      } catch {setStatus("O navegador não conseguiu salvar. Peças disponíveis só nesta sessão.")}
+      pieceSets.local=Object.fromEntries(pack);
+      select("local");
+    } catch(error){setStatus(error.message)}
+    finally{setBusy(false)}
+  }
+  async function removePack(){
+    setBusy(true);
+    try {
+      await assetStore("pieces",new Map());
+      setStatus("Conjunto removido.");
+    } catch {setStatus("Conjunto removido desta sessão. Não foi possível verificar o armazenamento.")}
+    pieceSets.local=pieceSets.cburnett;
+    if(selected==="local")select("cburnett");
+    setBusy(false);
+  }
+  return G.jsxs("details",{className:"cap-local",open:selected==="local"||!!status||undefined,children:[
+    G.jsx("summary",{children:"Minhas peças (PNG)"+(selected==="local"?" · ativo":"")}),
+    G.jsx("p",{children:"Selecione as 12 peças juntas. Use PNGs quadrados de até 1024 px e 1 MB. O conjunto fica neste navegador."}),
+    G.jsx("p",{children:"Brancas · wk, wq, wr, wb, wn, wp"}),
+    G.jsx("p",{children:"Pretas · bk, bq, br, bb, bn, bp"}),
+    G.jsx("input",{type:"file",multiple:true,accept:".png,image/png",disabled:busy,
+      "aria-label":"Importar 12 peças PNG",onChange:event=>importPack(event.currentTarget)}),
+    G.jsx("p",{role:"status",children:status}),
+    hasLocalPieces() && G.jsxs("div",{children:[
+      G.jsx("div",{className:"cap-preview",children:pieceKeys.map(key=>G.jsx("img",{src:pieceSets.local[key],alt:key},key))}),
+      G.jsxs("div",{className:"cap-sound-list",children:[
+        G.jsx("button",{type:"button",className:"cap-sound-button","aria-pressed":selected==="local",disabled:busy,
+          onClick:()=>select("local"),children:selected==="local"?"Minhas peças ativas":"Usar minhas peças"}),
+        G.jsx("button",{type:"button",className:"cap-sound-button",disabled:busy,onClick:removePack,children:"Remover PNG"})
+      ]})
+    ]})
+  ]});
 }
