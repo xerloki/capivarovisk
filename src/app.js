@@ -207,7 +207,7 @@ function Application() {
             marginLeft: "5px",
             opacity: 0.7
           },
-          children: "1.4.2"
+          children: "1.4.3"
         })]
       }), G.jsxs("nav", {
         className: "flex gap-1",

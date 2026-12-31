@@ -267,45 +267,54 @@ function ChessBoard(A) {
       alt:"",draggable:false,src:pieceSets[e][floating.piece.color+floating.piece.type],
       style:{position:"absolute",pointerEvents:"none",width:"14%",height:"14%",zIndex:17,
         left:floating.x*100+"%",top:floating.y*100+"%",transform:"translate(-50%,-54%)",filter:"drop-shadow(0 6px 4px #0006)"}
-    }), !floating && f.length > 0 && bA.jsxs("svg", {
+    }), !floating && f.length > 0 && bA.jsx("svg", {
       className: "pointer-events-none absolute inset-0 h-full w-full",
       viewBox: "0 0 800 800",
-      children: [bA.jsx("defs", {
-        children: f.map((r, J) => bA.jsx("marker", {
-          id: `ah-${J}`,
-          markerWidth: "4",
-          markerHeight: "4",
-          refX: "2.2",
-          refY: "2",
-          orient: "auto",
-          children: bA.jsx("path", {
-            d: "M0,0 L4,2 L0,4 z",
-            fill: r.color
-          })
-        }, J))
-      }), f.map((r, J) => {
-        let M = ca(r.from, g),
-          u = ca(r.to, g),
-          y = M.x * 100 + 50,
-          v = M.y * 100 + 50,
-          b = u.x * 100 + 50,
-          K = u.y * 100 + 50,
-          aA = Math.hypot(b - y, K - v) || 1,
-          BA = 34,
-          wA = b - (b - y) / aA * 34,
-          O = K - (K - v) / aA * 34;
-        return bA.jsx("line", {
-          x1: y,
-          y1: v,
-          x2: wA,
-          y2: O,
-          stroke: r.color,
-          strokeWidth: 17,
-          strokeLinecap: "round",
-          opacity: r.opacity ?? 0.75,
-          markerEnd: `url(#ah-${J})`
+      style: {zIndex: 5},
+      children: f.map((r, J) => {
+        let M = ca(r.from, g), u = ca(r.to, g);
+        let x1 = M.x * 100 + 50, y1 = M.y * 100 + 50, x2 = u.x * 100 + 50, y2 = u.y * 100 + 50;
+        let dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+        let ux = dx / len, uy = dy / len, px = -uy, py = ux;
+        let W = 15, HL = 52, HW = 34; // meia-largura do corpo, comprimento/largura da ponta
+        let knight = (Math.abs(M.x - u.x) === 1 && Math.abs(M.y - u.y) === 2) || (Math.abs(M.x - u.x) === 2 && Math.abs(M.y - u.y) === 1);
+        if (knight) {
+          let horizFirst = Math.abs(dx) > Math.abs(dy);
+          let cx = horizFirst ? x2 : x1, cy = horizFirst ? y1 : y2;
+          let ddx = x2 - cx, ddy = y2 - cy, ll = Math.hypot(ddx, ddy) || 1;
+          let vx = ddx / ll, vy = ddy / ll, qx = -vy, qy = vx;
+          let bx = x2 - vx * HL, by = y2 - vy * HL;
+          return bA.jsxs("g", {opacity: r.opacity ?? 0.82, children: [
+            bA.jsx("polyline", {
+              points: `${x1},${y1} ${cx},${cy} ${bx},${by}`,
+              fill: "none", stroke: r.color, strokeWidth: W * 2,
+              strokeLinecap: "round", strokeLinejoin: "round"
+            }),
+            bA.jsx("polygon", {
+              points: `${x2},${y2} ${bx + qx * HW},${by + qy * HW} ${bx - qx * HW},${by - qy * HW}`,
+              fill: r.color, stroke: "rgba(0,0,0,.18)", strokeWidth: 2, strokeLinejoin: "round"
+            })
+          ]}, J);
+        }
+        let bx = x2 - ux * HL, by = y2 - uy * HL;
+        let pts = [
+          [x1 + px * W, y1 + py * W],
+          [bx + px * W, by + py * W],
+          [bx + px * HW, by + py * HW],
+          [x2, y2],
+          [bx - px * HW, by - py * HW],
+          [bx - px * W, by - py * W],
+          [x1 - px * W, y1 - py * W]
+        ];
+        return bA.jsx("polygon", {
+          points: pts.map(q => q.map(v => Math.round(v * 10) / 10).join(",")).join(" "),
+          fill: r.color,
+          opacity: r.opacity ?? 0.82,
+          stroke: "rgba(0,0,0,.18)",
+          strokeWidth: 2,
+          strokeLinejoin: "round"
         }, J);
-      })]
+      })
     }), C && (() => {
       let {
         x: r,
@@ -314,9 +323,9 @@ function ChessBoard(A) {
       return bA.jsx("div", {
         className: "cap-tag pointer-events-none absolute z-10",
         style: {
-          left: `${Math.min(92.6,r * 12.5 + 8.6)}%`,
-          top: `${Math.max(.3,J * 12.5 - 2.4)}%`,
-          width: "7.1%",
+          left: `${Math.min(94.4,r * 12.5 + 9.7)}%`,
+          top: `${Math.max(.2,J * 12.5 - 1.9)}%`,
+          width: "5.4%",
           aspectRatio: "1",
           filter: "drop-shadow(0 2px 3px rgba(0,0,0,.4))"
         },

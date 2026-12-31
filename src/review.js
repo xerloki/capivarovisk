@@ -19,6 +19,7 @@ function ReviewPage({
     [r, J] = tA.useState(null),
     [M, u] = tA.useState(null),
     [y, v] = tA.useState(!0),
+    [threatOn, setThreatOn] = tA.useState(!0),
     [b, K] = tA.useState(Q ?? null),
     [aA, BA] = tA.useState(!1),
     [wA, O] = tA.useState(null),
@@ -93,15 +94,17 @@ function ReviewPage({
     }, [L, r, F]),
     fC = tA.useMemo(() => {
       if (r || F || !L) return [];
-      let P = [...RQ.arrows];
-      if (y && L.bestUci && L.bestUci !== L.uci && ["inaccuracy", "mistake", "miss", "blunder", "good"].includes(L.category)) P.push({
+      let P = [];
+      if (threatOn) P.push(...threatArrows(L));
+      if (y && L.bestUci && L.bestUci !== L.uci && ["inaccuracy", "mistake", "miss", "blunder", "good", "tricky"].includes(L.category)) P.push({
         from: L.bestUci.slice(0, 2),
         to: L.bestUci.slice(2, 4),
-        color: "#81b64c",
-        opacity: 0.85
+        color: "#f5a623",
+        opacity: 0.88
       });
+      for (let a of RQ.arrows) if (!P.some(q => q.from === a.from && q.to === a.to)) P.push({...a, color: "#e03c31", opacity: 0.85});
       return P;
-    }, [L, y, r, F, RQ]),
+    }, [L, y, threatOn, r, F, RQ]),
     jC = !!L && (L.category === "brilliant" || L.category === "great") && !F && !r,
     wC = async () => {
       if (!L) return;
@@ -355,7 +358,7 @@ function ReviewPage({
           children: formatEval(HB)
         })]
       }), N.jsxs("div", {
-        className: "mt-3 grid grid-cols-6 gap-2",
+        className: "cap-nav-mobile mt-3 grid grid-cols-6 gap-2",
         children: [N.jsx(Ha, {
           label: "Início",
           onClick: () => NA(-1),
@@ -489,7 +492,7 @@ function ReviewPage({
           className: "flex items-center gap-3",
           children: [N.jsx(re, {
             category: L.category,
-            size: 40
+            size: 32
           }), N.jsxs("div", {
             children: [N.jsxs("p", {
               className: "text-lg font-black",
@@ -521,6 +524,18 @@ function ReviewPage({
             onChange: P => v(P.target.checked),
             "aria-label": "Mostrar seta do lance da máquina",
             className: "h-6 w-6 shrink-0 accent-green-500"
+          })]
+        }), N.jsxs("label", {
+          className: "mt-2 flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-[#21201d] px-3 py-2.5",
+          children: [N.jsx("span", {
+            className: "font-semibold",
+            children: "Seta de ameaça"
+          }), N.jsx("input", {
+            type: "checkbox",
+            checked: threatOn,
+            onChange: P => setThreatOn(P.target.checked),
+            "aria-label": "Mostrar seta de ameaça",
+            className: "h-6 w-6 shrink-0 accent-red-500"
           })]
         }), L.bestSanPt && L.bestUci !== L.uci && N.jsxs("p", {
           className: "mt-2 text-[15px]",
@@ -578,6 +593,38 @@ function ReviewPage({
             }, GA.ply) : N.jsx("span", {}, `eb${AA}`)];
           })
         })
+      }), N.jsxs("div", {
+        className: "cap-nav-desktop mt-3 gap-2",
+        children: [N.jsx(Ha, {
+          label: "Início",
+          onClick: () => NA(-1),
+          children: N.jsx(zD, {})
+        }), N.jsx(Ha, {
+          label: "Lance anterior",
+          onClick: () => NA(e - 1),
+          children: N.jsx(TI, {})
+        }), N.jsx("button", {
+          type: "button",
+          "aria-label": o ? "Pausar" : "Reproduzir",
+          onClick: () => {
+            if (H(!1), R(null), K(null), e >= A.moves.length - 1) NA(-1, !0);
+            n(P => !P);
+          },
+          className: "flex h-12 items-center justify-center rounded-xl bg-[var(--accent)] text-white shadow",
+          children: o ? N.jsx($D, {}) : N.jsx(yC, {})
+        }), N.jsx(Ha, {
+          label: "Próximo lance",
+          onClick: () => NA(e + 1),
+          children: N.jsx(zI, {})
+        }), N.jsx(Ha, {
+          label: "Fim",
+          onClick: () => NA(A.moves.length - 1),
+          children: N.jsx(WD, {})
+        }), N.jsx(Ha, {
+          label: "Virar tabuleiro",
+          onClick: () => c(P => P === "w" ? "b" : "w"),
+          children: N.jsx(ZD, {})
+        })]
       }), N.jsx("p", {
         className: "mt-2 text-center text-xs text-[var(--dim)]",
         children: "Arraste ou toque nas peças para explorar variações · setas do teclado navegam · F vira o tabuleiro"
@@ -686,11 +733,31 @@ function cp({
     className: `flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left font-bold active:bg-white/10 ${B === g ? "bg-[var(--accent)]/35 ring-1 ring-[var(--accent)]" : "hover:bg-white/5"}`,
     children: [N.jsx(re, {
       category: C.category,
-      size: 22
+      size: 18
     }), N.jsx("span", {
       children: C.sanPt
     })]
   });
+}
+// Seta vermelha de ameaça: a peça que acabou de se mover ataca o quê?
+// Mostra a captura mais valiosa disponível a partir da casa de destino
+// (ou o xeque ao rei), como nas explicações do Chess.com.
+function threatArrows(L) {
+  try {
+    let parts = L.fenAfter.split(" ");
+    parts[1] = L.color; parts[3] = "-";
+    let board = new oA(parts.join(" "));
+    let value = {p: 1, n: 3, b: 3, r: 5, q: 9, k: 100};
+    let caps = board.moves({square: L.to, verbose: true})
+      .filter(m => m.captured)
+      .sort((a, b) => (value[b.captured] ?? 0) - (value[a.captured] ?? 0));
+    if (!caps.length) return [];
+    let top = caps[0];
+    // Peão atacando peão só vira seta em lance de livro/bom ou melhor;
+    // ameaça de verdade (peça ou xeque) aparece sempre.
+    if (top.captured === "p" && ["inaccuracy", "mistake", "miss", "blunder"].includes(L.category)) return [];
+    return [{from: L.to, to: top.to, color: "#e03c31", opacity: 0.85}];
+  } catch { return []; }
 }
 function xj(A) {
   let B = {

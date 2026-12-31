@@ -14,7 +14,7 @@ var BC = ["brilliant", "great", "tricky", "best", "excellent", "good", "book", "
     tricky: {
       label: "Traiçoeiro",
       symbol: "!?",
-      color: "#a888e0"
+      color: "#9b6dd6"
     },
     best: {
       label: "Melhor",
@@ -29,12 +29,12 @@ var BC = ["brilliant", "great", "tricky", "best", "excellent", "good", "book", "
     good: {
       label: "Bom",
       symbol: "✓",
-      color: "#95b776"
+      color: "#a3c585"
     },
     book: {
       label: "Livro",
       symbol: "",
-      color: "#d6b48c"
+      color: "#c9a27e"
     },
     inaccuracy: {
       label: "Imprecisão",
@@ -49,7 +49,7 @@ var BC = ["brilliant", "great", "tricky", "best", "excellent", "good", "book", "
     miss: {
       label: "Chance Perdida",
       symbol: "✕",
-      color: "#e05a4e"
+      color: "#e03c31"
     },
     blunder: {
       label: "Capivarada",

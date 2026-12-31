@@ -34,7 +34,7 @@ function MoveBadge({
       fill: "#fff",
       fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
       fontWeight: 900,
-      fontSize: C.length > 1 ? 13 : 16,
+      fontSize: C.length > 1 ? 14.5 : 17.5,
       letterSpacing: "-0.7",
       children: C
     }), A === "best" && eA.jsx("polygon", {
@@ -96,13 +96,18 @@ function MoveBadge({
         })]
       })]
     }), A === "miss" && eA.jsxs("g", {
+      fill: "none",
       stroke: "#fff",
-      strokeWidth: "3",
+      strokeWidth: "2.1",
       strokeLinecap: "round",
-      children: [eA.jsx("path", {
-        d: "M8.2 8.2 15.8 15.8"
+      children: [eA.jsx("circle", {
+        cx: "12",
+        cy: "13",
+        r: "6.4"
       }), eA.jsx("path", {
-        d: "M15.8 8.2 8.2 15.8"
+        d: "M12 9.6V13l2.6 1.8"
+      }), eA.jsx("path", {
+        d: "M9.6 3.4h4.8M12 3.4v3.2"
       })]
     })]
   });

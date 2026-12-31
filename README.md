@@ -2,7 +2,7 @@
 
 <img src="og.jpg" alt="Capivarovisk — capivara treinadora de óculos e cachecol verde ao lado de um tabuleiro de xadrez" width="820">
 
-# Capivarovisk 1.4.2
+# Capivarovisk 1.4.3
 
 **Revisão de partidas de xadrez com classificação de lances, precisão e uma treinadora capivara.**
 
@@ -27,6 +27,10 @@ Grátis, sem cadastro e sem instalar nada. A análise roda no seu próprio apare
 - **Histórico local** das análises no seu aparelho e exportação do PGN anotado.
 - **Bases públicas do Lichess opcionais** (explorador de aberturas, tablebase de finais e avaliação em nuvem), desligadas por padrão. Para analisar sem enviar posições, mantenha desligados tanto as bases públicas quanto o reforço em nuvem.
 
+
+## Versão 1.4.3
+
+A revisão ficou mais perto da experiência do Chess.com: os selos de classificação ficaram menores no canto da casa (e na lista de lances), o selo de Chance Perdida virou relógio, surgiram as setas grossas de ameaça em vermelho — inclusive em L para cavalo — e a seta do lance da máquina em laranja, cada uma com seu interruptor. No computador, os botões de navegação (início, anterior, reproduzir, próximo, fim e virar tabuleiro) saíram de baixo do tabuleiro e foram para o rodapé do painel lateral.
 
 ## Versão 1.4.2
 
