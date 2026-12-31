@@ -1,0 +1,29 @@
+/* Tabuleiro e indicadores da revisão */
+.cap-board{position:relative;isolation:isolate;aspect-ratio:1;overflow:hidden;border-radius:5px;container-type:inline-size;-webkit-touch-callout:none;user-select:none}
+.cap-board button[data-square]{position:relative;min-height:0;min-width:0;outline-offset:-3px;padding:0}
+.cap-board button[data-square]:focus-visible{outline:3px solid #ff922f;z-index:2}
+.cap-board button[data-piece]{cursor:grab;touch-action:none}
+.cap-board [data-square] span{pointer-events:none;font-size:clamp(10px,2.45cqw,16px);line-height:1.1}
+.cap-board .target{display:block;position:absolute;width:30%;height:30%;inset:0;margin:auto;border-radius:50%;background:#14231238}
+.cap-board .target.take{width:98%;height:98%;background:none;border:1cqw solid #18201040;box-sizing:border-box}
+.cap-board .cap-piece{filter:drop-shadow(0 2px 1px #14110928);pointer-events:none;will-change:transform}
+.cap-board .cap-tag{animation:cap-tag .16s .12s cubic-bezier(.15,.7,.4,1.3) backwards}
+.cap-board .drop{box-shadow:inset 0 0 0 4px #fff9}
+@keyframes cap-tag {from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+.cap-lines{margin-top:12px;border-radius:10px;background:#211f1d;padding:10px 12px;font-size:14px}
+.cap-lines summary{cursor:pointer;font-weight:700;color:#deddd9}
+.cap-line{display:flex;align-items:baseline;gap:10px;padding-top:8px;line-height:1.45;font-variant-numeric:tabular-nums}
+.cap-line b{min-width:53px;text-align:center;color:#272522;background:#eeeee9;border-radius:5px;padding:2px 4px}
+.cap-line:first-of-type span{color:#b0dc81;font-weight:700}
+.cap-note{font-size:13px;color:#c5c0b9;margin-top:8px;line-height:1.4}
+.cap-pieces{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.cap-pieces button{border-radius:10px;padding:9px 3px;font-size:14px;background:#3d3a37}
+.cap-pieces button[aria-pressed=true]{background:#425536;box-shadow:inset 0 0 0 2px #95c962}
+.cap-pieces img{display:block;margin:0 auto 5px;width:44px;background:#e9edcd;border-radius:6px}
+@media(prefers-reduced-motion:reduce){.cap-board *{animation:none!important;transition:none!important}}
+@media(max-width:640px){
+ .cap-board{border-radius:4px}
+ .cap-board button[data-square]{min-height:0!important}
+ header > button small{display:inline-block;vertical-align:middle;letter-spacing:0}
+ .cap-lines,.cap-note{overflow-wrap:anywhere}
+}

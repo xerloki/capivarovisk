@@ -1,0 +1,1 @@
+var Jn=I(wB()),Pj=new Tn,lp=document.getElementById("root");if(!lp)throw Error("missing root element");Gp.createRoot(lp).render(Jn.jsx(Rp.StrictMode,{children:Jn.jsx(go,{client:Pj,children:Jn.jsx(Application,{})})}));

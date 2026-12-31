@@ -2,11 +2,11 @@
 
 <img src="og.jpg" alt="Capivarovisk — capivara treinadora de óculos e cachecol verde ao lado de um tabuleiro de xadrez" width="820">
 
-# Capivarovisk
+# Capivarovisk 1.4
 
 **Revisão de partidas de xadrez com classificação de lances, precisão e uma treinadora capivara.**
 
-### ▶ [Abrir o Capivarovisk](https://xerloki.github.io/capivarovisk/)
+### ▶ [Abrir a versão publicada do Capivarovisk](https://xerloki.github.io/capivarovisk/)
 
 Grátis, sem cadastro e sem instalar nada. A análise roda no seu próprio aparelho.
 
@@ -25,12 +25,38 @@ Grátis, sem cadastro e sem instalar nada. A análise roda no seu próprio apare
 - **Compartilhe seu lance brilhante**: gera um cartão-imagem com o tabuleiro, seu nome e o selo `!!` para mandar no WhatsApp, Instagram e onde mais quiser.
 - **Cole um PGN**, envie um arquivo `.pgn` ou abra a partida de exemplo (Jogo da Ópera, Morphy, 1858) já analisada, sem rede.
 - **Histórico local** das análises no seu aparelho e exportação do PGN anotado.
-- **Bases públicas do Lichess opcionais** (explorador de aberturas, tablebase de finais e avaliação em nuvem), desligadas por padrão: desligado, é 100% local.
+- **Bases públicas do Lichess opcionais** (explorador de aberturas, tablebase de finais e avaliação em nuvem), desligadas por padrão. Para analisar sem enviar posições, mantenha desligados tanto as bases públicas quanto o reforço em nuvem.
 
+
+## Novidades da versão 1.4
+
+- **Tabuleiro**. Arraste uma peça ou toque na origem e no destino. Pontos indicam casas livres, aros indicam capturas e o roque movimenta rei e torre. O exercício esconde a solução até você jogar ou pedir a resposta.
+- **Peças e sons**. Em Configurações, experimente o conjunto Torneio, desenhado para o Capivarovisk. Os sons de madeira são gerados no navegador. Cburnett, Merida e os dois timbres anteriores continuam disponíveis.
+- **Revisão**. Abra o painel Stockfish para comparar até três continuações da posição anterior ao lance. As avaliações positivas favorecem as brancas. A profundidade mostra o alcance informado pelo motor.
+- **Reanálise**. O orçamento de busca prioriza sacrifícios, decisões críticas e grandes perdas, inclusive nos finais. Uma avaliação mais rasa não substitui uma mais profunda. Quando a nova análise muda o melhor lance, a revisão sinaliza a mudança.
+- **Classificação**. A média de precisão desconsidera lances forçados quando existem outras decisões. Alternativas próximas na mesma busca podem ser aceitas no treino, e a classificação de sacrifícios exige evidências de profundidade e estabilidade. Os critérios são do Capivarovisk e dependem do tempo de busca e do aparelho.
+
+### Versão 1.3
+
+A base local inclui 3.865 linhas, 7.982 posições e os 500 códigos ECO. O índice considera posição, turno, roques e captura en passant. A revisão mostra o nome da família em português quando disponível e preserva a variante da base original. Uma partida pode sair da teoria ou seguir uma continuação sem nome registrado.
+
+### Versão 1.2
+
+O projeto separa interface, regras, integração com o motor, análise, áudio, importação e dados. A página publicada continua sendo um único HTML portátil.
+
+### Versão 1.1
+
+- A identificação local de aberturas usa posições alcançadas no tabuleiro. Ela reconhece transposições entre linhas conhecidas e evita antecipar variantes.
+- Os relógios ficam associados aos lances da linha principal. O cálculo do tempo gasto considera o incremento em ritmos como 3+2. Se faltar uma das leituras necessárias, o tempo gasto fica em branco.
+- Cancelar interrompe a busca e remove as posições pendentes da análise. Você pode iniciar outra partida em seguida.
+- Em **Tentar de novo**, a resposta, a avaliação e o gráfico ficam ocultos até você acertar ou pedir a solução.
+- Ao promover um peão no tabuleiro interativo, escolha dama, torre, bispo ou cavalo.
+- Se a partida termina empatada e a posição final aparece pelo menos três vezes, a revisão assinala a repetição. Uma repetição durante uma partida que continua não encerra a análise.
+- O campo de PGN mostra a notação internacional esperada. A revisão continua exibindo os lances em português.
 
 ## Telas
 
-Prints reais do site, sem maquiagem:
+Capturas da versão anterior. Alguns textos e controles mudaram na 1.1.
 
 <div align="center">
 <img src="docs/tela-inicial.svg" alt="Print real da tela inicial do Capivarovisk no computador" width="860">
@@ -60,7 +86,7 @@ Achou um `!!` na sua partida? Na revisão, toque em **Compartilhar** e o Capivar
 ## Como usar
 
 1. Abra **[xerloki.github.io/capivarovisk](https://xerloki.github.io/capivarovisk/)**.
-2. Digite seu nome de usuário e toque em **Do Chess.com** ou **Do Lichess** — ou cole o PGN da partida.
+2. Digite seu nome de usuário e toque em **Do Chess.com** ou **Do Lichess** — ou cole o PGN da partida em notação internacional (por exemplo, `1. e4 e5 2. Nf3 *`).
 3. Escolha a partida e a profundidade da análise.
 4. Veja o resumo e toque em **Começar a Revisão** para passar lance a lance com a treinadora.
 
@@ -71,15 +97,33 @@ Funciona no celular e no computador. No desktop, a revisão tem tabuleiro grande
 - Nenhuma conta, nenhum cadastro, nenhuma senha.
 - A análise com Stockfish roda **no seu aparelho**; seu PGN não é enviado para servidor nenhum.
 - A importação consulta as APIs públicas do Chess.com e do Lichess direto do seu navegador.
-- As bases públicas do Lichess só são consultadas se você ligar a opção, enviando apenas posições de abertura/final.
+- Há duas opções independentes do Lichess. **Bases públicas** envia posições de abertura e final. **Reforço em nuvem** também pode enviar posições do meio-jogo. Ambas ficam desativadas por padrão.
 - O histórico fica salvo só no seu navegador.
+
+## Executar e desenvolver
+
+Baixe o [ZIP do projeto](https://github.com/xerloki/capivarovisk/archive/refs/heads/main.zip), extraia os arquivos e abra `index.html` em um navegador moderno com suporte a WebAssembly SIMD. Para testar com servidor local, rode `python -m http.server 8000 --bind 127.0.0.1` na pasta do projeto e abra [localhost:8000](http://127.0.0.1:8000).
+
+Edite os módulos em `src/`. A ordem dos arquivos no HTML fica em `src/modules.json`. Eles compartilham o escopo interno da aplicação. Os componentes herdados do pacote original ainda contêm identificadores curtos. Os recursos incorporados ficam em `src/assets` e as dependências pré-compiladas em `src/vendor`.
+
+Com Node.js 22 ou superior, execute na raiz do projeto, sem instalar dependências adicionais.
+
+```sh
+node tools/build.cjs
+node --test tests/revisao.cjs
+node tools/build.cjs --check
+```
+
+O primeiro comando valida as linhas de abertura e gera `index.html`. O teste usa o Stockfish WebAssembly incorporado. O último comando verifica a correspondência entre os fontes e o HTML. Inclua o HTML gerado no commit que irá para o GitHub Pages.
+
+A suíte automatizada usa amostras locais das importações. Ela não mede a disponibilidade das APIs externas.
 
 ## Créditos e fontes
 
 - Engine: [Stockfish](https://stockfishchess.org/) 19 (lite, WebAssembly), GPLv3.
-- Peças: conjunto Cburnett, de Colin M. L. Burnett, GPLv2+.
-- Aberturas: base ECO do projeto Lichess (CC0).
-- Classificação e precisão: modelo de pontos esperados com curvas ajustadas por rating, calibrado em partidas reais; é uma aproximação própria, não o algoritmo proprietário de nenhuma plataforma.
+- Peças Torneio originais do Capivarovisk, Cburnett de Colin M. L. Burnett (GPLv2+) e Merida conforme os créditos do aplicativo.
+- Aberturas do [Lichess](https://github.com/lichess-org/chess-openings/tree/468fab651fdf9d85683f1536b60a90c069b45c32) sob [CC0](data/CC0.txt). O arquivo `data/eco.tsv` reúne as tabelas de A a E, preservando os nomes e lances originais.
+- Classificação e precisão: modelo próprio de pontos esperados com curvas ajustadas por rating.
 - Sons de madeira sintetizados originalmente para o Capivarovisk; mascote capivara treinadora original.
 - Capivarovisk é um projeto independente, sem afiliação com Chess.com, Lichess ou Stockfish.
 
