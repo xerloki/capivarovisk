@@ -1,5 +1,6 @@
 var bA = I(wB()),
   pieceSets = {
+    neo: neoPieces,
     torneio: tournamentSet(),
     cburnett: {
       wk: $b,
@@ -73,7 +74,7 @@ function ChessBoard(A) {
       badge: C,
       arrows: f = [],
       theme: w = "green",
-      pieceSet: e = "cburnett",
+      pieceSet: e = "neo",
       interactive: D = !1,
       onMove: a,
       hintSquares: c = []
@@ -491,7 +492,7 @@ function LocalPieces({selected,select}){
       setStatus("Conjunto removido.");
     } catch {setStatus("Conjunto removido desta sessão. Não foi possível verificar o armazenamento.")}
     pieceSets.local=pieceSets.cburnett;
-    if(selected==="local")select("cburnett");
+    if(selected==="local")select("neo");
     setBusy(false);
   }
   return G.jsxs("details",{className:"cap-local",open:selected==="local"||!!status||undefined,children:[

@@ -35,15 +35,15 @@ class WebWorker {
   postMessage(value){this.thread.postMessage(value)}
   terminate(){this.thread.terminate()}
 }
-function load(storage = {}){
-  const env={console,setTimeout,clearTimeout,performance,URL,AbortController,Blob,TextDecoder,TextEncoder,
+function load(storage = {},search = ""){
+  const env={location:{search},URLSearchParams,console,setTimeout,clearTimeout,performance,URL,AbortController,Blob,TextDecoder,TextEncoder,
     atob,btoa,Worker:WebWorker,fetch:url=>{
       assert.match(url,/^data:application\/wasm/);
       return fetch(url);
     },localStorage:{getItem:key=>storage[key]??null,setItem:(key,value)=>{storage[key]=value}},navigator:{hardwareConcurrency:2}};
   env.self=env;
   vm.runInNewContext(code.slice(0,mount)+`globalThis.api={
-    matchPieceFiles,soundKey,soundForMove,settings:uj,sound:Ob,settingsView:SettingsView,setHooks:hooks=>{DA=hooks},
+    matchPieceFiles,soundKey,soundForMove,neoPieces,defaultMp3,settings:uj,sound:Ob,settingsView:SettingsView,setHooks:hooks=>{DA=hooks},
     openingData,preferEvaluation,equivalentMove,decisionAccuracy,readUciLine,lossCategory,classifyMove,tournamentSet,rankCriticalPositions,
     samples:()=>[Fv(JSON.parse(Fp).games).length,Hv(Hp).length],
     parse:parseGame,book:localOpening,demo:ep,review:analyzeGame,engine:getEngine,Pool:EnginePool,privacyLabel,
@@ -221,16 +221,16 @@ test('Tabuleiro • arraste legal e ilegal nas duas orientações',()=>{
   }
 });
 
-test('Preferências • padrões da 1.1 e migração única das peças da 1.4',()=>{
+test('Preferências • Neo e Default na primeira visita e respeito a escolhas salvas',()=>{
   const prefs=(pieceSet,pieceThemeVersion)=>load({
     'revisao-settings':JSON.stringify({pieceSet,pieceThemeVersion})
   }).settings();
-  assert.equal(app.settings().pieceSet,'cburnett');
-  assert.equal(app.sound(),'classica');
+  assert.equal(app.settings().pieceSet,'neo');
+  assert.equal(app.sound(),'default');
   assert.equal(prefs('cburnett').pieceSet,'cburnett');
   assert.equal(prefs('merida',14).pieceSet,'merida');
   const migrated=prefs('torneio',14);
-  assert.equal(migrated.pieceSet,'cburnett');
+  assert.equal(migrated.pieceSet,'neo');
   assert.equal(prefs('torneio',migrated.pieceThemeVersion).pieceSet,'torneio');
 });
 
@@ -272,4 +272,24 @@ test('Peças locais • exigir 12 PNG distintos antes de trocar o conjunto',()=>
   assert.throws(()=>app.matchPieceFiles(files.slice(1)),/wk.png/);
   assert.throws(()=>app.matchPieceFiles([...files,files[0]]),/apenas um conjunto/);
   assert.throws(()=>app.matchPieceFiles([{name:'wk.png',size:1048577}]),/tamanho/);
+});
+
+test('Neo e Default • 12 peças PNG, 12 MP3 e seleção pelo link',()=>{
+  assert.equal(Object.keys(app.neoPieces).length,12);
+  for(const side of ['w','b'])for(const type of 'kqrbnp'){
+    const src=app.neoPieces[side+type];
+    assert.match(src,/^data:image\/png;base64,/);
+    const png=Buffer.from(src.split(',')[1],'base64');
+    assert.equal(png.readUInt32BE(16),150);
+    assert.equal(png.readUInt32BE(20),150);
+  }
+  const events=Object.keys(app.defaultMp3).map(name=>app.soundKey({name:name+'.mp3',size:3000}));
+  assert.deepEqual(events.sort(),['start','end','move','opponent','capture','check','castle','promote','illegal','drawOffer','premove','tenSeconds'].sort());
+  assert.notEqual(app.defaultMp3['move-self'],app.defaultMp3['move-opponent']);
+  const storage={'revisao-settings':JSON.stringify({pieceSet:'merida',boardTheme:'blue'}),'revisao-sound-pack':'seca'};
+  const api=load(storage,'?tema=neo');
+  assert.equal(api.settings().pieceSet,'neo');
+  assert.equal(api.settings().boardTheme,'blue');
+  assert.equal(api.sound(),'default');
+  assert.equal(load(storage).sound(),'seca');
 });

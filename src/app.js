@@ -9,8 +9,8 @@ var sp = {
   usePublicBases: !1,
   useCloudEval: !1,
   boardTheme: "green",
-  pieceSet: "cburnett",
-  pieceThemeVersion: 141,
+  pieceSet: "neo",
+  pieceThemeVersion: 142,
   bgTheme: "padrao",
   defaultRating: 1500
 };
@@ -26,9 +26,9 @@ function uj() {
       ...g,
       // A 1.4 forçou Torneio e não registrou se a troca foi manual.
       // Corrige uma vez e respeita qualquer seleção posterior.
-      pieceSet: A.pieceThemeVersion === 14 && A.pieceSet === "torneio" ? sp.pieceSet :
+      pieceSet: requestedNeo || (A.pieceThemeVersion === 14 && A.pieceSet === "torneio") ? sp.pieceSet :
         Object.prototype.hasOwnProperty.call(pieceSets, A.pieceSet) ? A.pieceSet : sp.pieceSet,
-      pieceThemeVersion: 141,
+      pieceThemeVersion: 142,
       bgTheme: A.bgTheme ?? "padrao"
     };
   } catch {
@@ -55,6 +55,12 @@ function Application() {
     y = DA.useRef(null),
     v = DA.useRef(null);
   DA.useEffect(() => {
+    if(requestedNeo){
+      qb(defaultSoundPack);
+      const url=new URL(location.href);
+      url.searchParams.delete("tema");
+      history.replaceState(history.state,"",url.href);
+    }
     if(t.pieceSet==="local")loadPiecePack().then(()=>{
       s(old=>old.pieceSet==="local" ? {...old,pieceSet:hasLocalPieces()?"local":sp.pieceSet} : old);
     });
@@ -128,7 +134,7 @@ function Application() {
       }
     },
     K = () => {
-      C(ep()), w(zv), u(""), g("summary"), playSound("notify");
+      C(ep()), w(zv), u(""), g("summary"), playSound(Hn===defaultSoundPack ? "start" : "notify");
     },
     aA = La({
       mutationFn: async () => {
@@ -201,7 +207,7 @@ function Application() {
             marginLeft: "5px",
             opacity: 0.7
           },
-          children: "1.4.1"
+          children: "1.4.2"
         })]
       }), G.jsxs("nav", {
         className: "flex gap-1",
@@ -721,11 +727,21 @@ function SettingsView({
       children: "Configurações"
     }), G.jsx("button", {
       type: "button",
-      className: "rounded-xl bg-[#3d3a37] px-4 py-3 font-bold",
+      className: "rounded-xl bg-[var(--accent)] px-4 py-3 font-bold text-white",
       onClick: () => {
-        B({ ...A, pieceSet: sp.pieceSet });
+        B({ ...A, pieceSet: "neo" });
         qb(defaultSoundPack);
         e(defaultSoundPack);
+        playSound("move");
+      },
+      children: "Usar Neo e Default"
+    }), G.jsx("button", {
+      type: "button",
+      className: "rounded-xl bg-[#3d3a37] px-4 py-3 font-bold",
+      onClick: () => {
+        B({ ...A, pieceSet: "cburnett" });
+        qb("classica");
+        e("classica");
         playSound("move");
       },
       children: "Restaurar peças e sons da 1.1"
@@ -811,7 +827,7 @@ function SettingsView({
         children: "Peças"
       }), G.jsx("div", {
         className: "cap-pieces",
-        children: [["cburnett", "Cburnett"], ["merida", "Merida"], ["torneio", "Torneio"]].map(([c, o]) => G.jsx("button", {
+        children: [["neo", "Neo"], ["cburnett", "Cburnett"], ["merida", "Merida"], ["torneio", "Torneio"]].map(([c, o]) => G.jsx("button", {
           type: "button",
           onClick: () => B({
             ...A,
@@ -869,10 +885,10 @@ function SettingsView({
         children: "Pacote de sons"
       }), G.jsx("p", {
         className: "text-sm text-[var(--dim)]",
-        children: "Madeira clássica é o som da versão 1.1. Use os botões abaixo para ouvir cada lance."
+        children: "Default usa os arquivos MP3. Madeira clássica é o som da versão 1.1."
       }), G.jsx("div", {
         className: "mt-2 flex flex-wrap gap-2",
-        children: [["classica", "Madeira clássica"], ["seca", "Seca e grave"], ["torneio", "Torneio"]].map(([c, o]) => G.jsx("button", {
+        children: [["default", "Default"], ["classica", "Madeira clássica"], ["seca", "Seca e grave"], ["torneio", "Torneio"]].map(([c, o]) => G.jsx("button", {
           type: "button",
           onClick: () => {
             qb(c), e(c), D("move");
@@ -891,8 +907,12 @@ function SettingsView({
         className: "text-sm text-[var(--dim)]",
         children: "Mudo ligado — os testes tocam mesmo assim, só para você ouvir."
       }), G.jsx("div", {
-        className: "mt-2 grid grid-cols-4 gap-2",
-        children: [["move", "Lance"], ["capture", "Captura"], ["check", "Xeque"], ["castle", "Roque"], ["promote", "Promoção"], ["checkmate", "Mate"], ["brilliant", "Brilhante"], ["blunder", "Capivarada"]].map(([c, o]) => G.jsx("button", {
+        className: "mt-2 grid grid-cols-4 gap-2 cap-samples",
+        children: (w === defaultSoundPack ? [
+          ["move","Lance"], ["opponent","Adversário"], ["capture","Captura"], ["check","Xeque"],
+          ["castle","Roque"], ["promote","Promoção"], ["illegal","Ilegal"], ["premove","Pré-lance"],
+          ["start","Início"], ["end","Fim"], ["drawOffer","Empate"], ["tenSeconds","10 s"]
+        ] : [["move", "Lance"], ["capture", "Captura"], ["check", "Xeque"], ["castle", "Roque"], ["promote", "Promoção"], ["checkmate", "Mate"], ["brilliant", "Brilhante"], ["blunder", "Capivarada"]]).map(([c, o]) => G.jsx("button", {
           type: "button",
           onClick: () => D(c),
           "aria-label": `Testar som de ${o.toLowerCase()}`,
@@ -940,10 +960,10 @@ function Credits() {
         body: "Tablebase Syzygy do Lichess (até 7 peças) para verdade absoluta em finais."
       }, {
         title: "Peças",
-        body: "Torneio, conjunto original do Capivarovisk. Cburnett, de Colin M.L. Burnett (GPLv2+), e Merida (Apache 2.0), via lichess-org/lila. Tabuleiro verde/creme padrão (#739552/#ebecd0) e fundo padrão #312e2b."
+        body: "Neo, conjunto do Chess.com. Torneio, conjunto original do Capivarovisk. Cburnett, de Colin M.L. Burnett (GPLv2+), e Merida (Apache 2.0), via lichess-org/lila. Tabuleiro verde/creme padrão (#739552/#ebecd0) e fundo padrão #312e2b."
       }, {
         title: "Sons",
-        body: "Sintetizados originalmente nesta ferramenta com WebAudio (transiente de ruído filtrado + ressonância grave curta de madeira, com leve variação a cada lance), imitando o caráter dos sons padrão de tabuleiro de madeira: thock seco no lance, pancada mais forte na captura, alerta no xeque, dois toques no roque. Nenhum arquivo de som do Chess.com foi baixado ou copiado — os sons deles são proprietários. Escolha entre Torneio, Madeira clássica e Seca e grave nas configurações de som."
+        body: "O pacote Default inclui 12 efeitos MP3 do Chess.com. Os pacotes Torneio, Madeira clássica e Seca e grave usam síntese Web Audio. Os avisos sem efeito correspondente usam sons do Capivarovisk."
       }, {
         title: "Treinador",
         body: "Mascote capivara original do Capivarovisk, criado para a ferramenta — capivara de óculos e cachecol verde, sem copiar o treinador do Chess.com nem o logo do Stockfish. Os comentários são gerados dos dados da análise (avaliação, motivos táticos detectados e linhas da engine)."

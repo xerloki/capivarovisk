@@ -2,7 +2,7 @@
 
 <img src="og.jpg" alt="Capivarovisk — capivara treinadora de óculos e cachecol verde ao lado de um tabuleiro de xadrez" width="820">
 
-# Capivarovisk 1.4.1
+# Capivarovisk 1.4.2
 
 **Revisão de partidas de xadrez com classificação de lances, precisão e uma treinadora capivara.**
 
@@ -27,6 +27,12 @@ Grátis, sem cadastro e sem instalar nada. A análise roda no seu próprio apare
 - **Histórico local** das análises no seu aparelho e exportação do PGN anotado.
 - **Bases públicas do Lichess opcionais** (explorador de aberturas, tablebase de finais e avaliação em nuvem), desligadas por padrão. Para analisar sem enviar posições, mantenha desligados tanto as bases públicas quanto o reforço em nuvem.
 
+
+## Versão 1.4.2
+
+O tabuleiro usa as peças Neo e o pacote de sons Default na primeira visita. [Ativar Neo e Default](https://xerloki.github.io/capivarovisk/?tema=neo) troca só as peças e o pacote de sons. O botão **Usar Neo e Default** em Configurações faz a mesma coisa. Ao abrir o site normalmente, as escolhas anteriores continuam salvas.
+
+As 12 peças PNG e os 12 MP3 estão no HTML e funcionam offline. Na revisão, cada lado tem seu próprio som de lance. Captura, xeque, roque, promoção, lance ilegal e mate usam efeitos específicos. Mate usa o som de fim de partida. Os alertas de classificação não se sobrepõem aos lances desse pacote. Em Configurações é possível ouvir todos os arquivos, inclusive os efeitos de pré-lance, oferta de empate e aviso de dez segundos, que não são eventos da revisão.
 
 ## Correção da versão 1.4.1
 
@@ -134,7 +140,8 @@ A suíte automatizada usa amostras locais das importações. Ela não mede a dis
 - Peças Torneio originais do Capivarovisk, Cburnett de Colin M. L. Burnett (GPLv2+) e Merida conforme os créditos do aplicativo.
 - Aberturas do [Lichess](https://github.com/lichess-org/chess-openings/tree/468fab651fdf9d85683f1536b60a90c069b45c32) sob [CC0](data/CC0.txt). O arquivo `data/eco.tsv` reúne as tabelas de A a E, preservando os nomes e lances originais.
 - Classificação e precisão: modelo próprio de pontos esperados com curvas ajustadas por rating.
-- Sons de madeira sintetizados originalmente para o Capivarovisk; mascote capivara treinadora original.
+- Peças Neo e efeitos Default do Chess.com, fornecidos para o projeto nos pacotes de imagens e sons de Orivoir. As imagens e os áudios permanecem sujeitos aos direitos dos respectivos titulares.
+- Sons sintetizados e mascote originais do Capivarovisk.
 - Capivarovisk é um projeto independente, sem afiliação com Chess.com, Lichess ou Stockfish.
 
 ## Contato
