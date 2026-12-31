@@ -160,6 +160,205 @@
   main:has(> ul[class~="mt-4"]) > ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 </style>
+<style id="capivarovisk-revisao">
+/* ===== Revisão: tabuleiro grande, fixo (zero sobe-e-desce) e tela cheia =====
+   O contêiner da revisão é o div com lg:grid-cols-[minmax(0,560px)_1fr].
+   Coluna esquerda = cabeçalho, treinadora, jogadores, tabuleiro, controles.
+   Coluna direita  = gráfico, cartão do lance, lista de lances.
+   Todas as alturas acima/abaixo do tabuleiro são fixas ou reservadas, então
+   trocar de lance nunca desloca o tabuleiro nem os controles. */
+
+/* --- Comum (celular e computador) --- */
+div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child { position: relative; }
+
+/* Linha do topo da revisão: espaço para o botão de tela cheia */
+div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="justify-between"] { gap: 0.5rem; }
+div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="justify-between"] > span {
+  flex: 1 1 auto; min-width: 0; max-width: none; text-align: center;
+}
+.cap-fs-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+  flex: none; height: 2.5rem; padding: 0 0.9rem; border: 0; border-radius: 999px;
+  background: #3d3a37; color: inherit; font: inherit; font-size: 0.9rem; font-weight: 700;
+  cursor: pointer;
+}
+.cap-fs-btn:hover { background: #4a4642; }
+.cap-fs-btn:disabled { opacity: 0.45; cursor: default; }
+.cap-fs-btn svg { width: 18px; height: 18px; flex: none; }
+@media (max-width: 560px) {
+  .cap-fs-btn { width: 2.5rem; padding: 0; }
+  .cap-fs-btn > span { display: none; }
+}
+
+/* Treinadora: altura reservada; comentário longo rola dentro do balão */
+div[class*="lg:grid-cols-[minmax(0,560px)"] .coach-in { height: 92px; align-items: center; flex: none; }
+div[class*="lg:grid-cols-[minmax(0,560px)"] .coach-in > img[alt="Capivara treinadora"] { width: 64px; height: 64px; }
+div[class*="lg:grid-cols-[minmax(0,560px)"] .coach-in > div {
+  max-height: 92px; overflow-y: auto; scrollbar-width: thin;
+}
+
+/* Botão Compartilhar (lance brilhante/excelente): sobreposto à linha do
+   jogador de cima, sem empurrar o tabuleiro quando aparece/some */
+div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="justify-end"] {
+  position: absolute; top: 152px; right: 0; margin-top: 0; z-index: 6;
+}
+div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="justify-end"] > button {
+  padding: 0.375rem 0.875rem; font-size: 0.875rem; box-shadow: 0 6px 18px rgba(0,0,0,.35);
+}
+
+/* Lista de lances: referência para o app rolar até o lance atual */
+div[class*="lg:grid-cols-[minmax(0,560px)"] > div[class~="lg:mt-14"] > div[class~="overflow-y-auto"] { position: relative; }
+
+/* Linhas dos jogadores com altura fixa */
+div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="px-1"] { height: 32px; flex: none; }
+
+/* Tela cheia (celular): revisão inteira, rolável, fundo do tema */
+div[class*="lg:grid-cols-[minmax(0,560px)"]:fullscreen {
+  background: #312e2b; width: 100%; height: 100%; max-width: none;
+  overflow-y: auto; padding: 0.75rem;
+}
+@media (max-width: 1023.98px) and (orientation: landscape) {
+  div[class*="lg:grid-cols-[minmax(0,560px)"]:fullscreen > div:first-child > div[class~="gap-2"][class~="mt-1"] {
+    width: min(100%, calc(100dvh - 190px)); margin-inline: auto;
+  }
+}
+
+/* --- Computador: tela de revisão em altura fixa, tabuleiro no máximo --- */
+@media (min-width: 1024px) {
+  /* Cabeçalho do site enxuto só na revisão, para sobrar altura ao tabuleiro */
+  div[class~="min-h-screen"]:has(> div[class*="lg:grid-cols-[minmax(0,560px)"]) > header {
+    height: 36px; max-width: none; padding: 0 1.5rem; align-items: center;
+  }
+  div[class~="min-h-screen"]:has(> div[class*="lg:grid-cols-[minmax(0,560px)"]) > header > button {
+    font-size: 1.125rem; padding-block: 0.25rem;
+  }
+  div[class~="min-h-screen"]:has(> div[class*="lg:grid-cols-[minmax(0,560px)"]) > header nav button {
+    height: 30px; width: 30px;
+  }
+  div[class~="min-h-screen"]:has(> div[class*="lg:grid-cols-[minmax(0,560px)"]) > header nav svg {
+    width: 17px; height: 17px;
+  }
+
+  /* Grade da revisão: tabuleiro dimensionado pela altura da janela.
+     Chrome fixo total = 288px (cabeçalho 36 + topo 40 + treinadora 74 +
+     jogadores 30+30 + controles 52 + margens), logo o lado do tabuleiro é
+     100dvh - 288px: ~612px em 1440x900 e ~792px em 1920x1080. */
+  div[class*="lg:grid-cols-[minmax(0,560px)"] {
+    --board: min(800px, calc(100dvh - 288px), calc(100vw - 452px));
+    --panel: clamp(340px, calc(100vw - var(--board) - 112px), 500px);
+    width: 100%; max-width: none; height: calc(100dvh - 36px);
+    padding: 0 1.5rem 0.625rem;
+    display: grid;
+    grid-template-columns: calc(var(--board) + 36px) var(--panel);
+    column-gap: 1.75rem; justify-content: center; align-items: stretch;
+    position: relative; overflow: hidden;
+  }
+  div[class*="lg:grid-cols-[minmax(0,560px)"]:fullscreen {
+    --board: min(880px, calc(100dvh - 264px), calc(100vw - 452px));
+    height: 100%; padding: 0.75rem 1.5rem 0.625rem; overflow: hidden;
+  }
+
+  /* Coluna do tabuleiro: fixa na viewport, sem rolagem da página */
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child {
+    display: flex; flex-direction: column; position: static;
+    height: 100%; min-height: 0; min-width: 0;
+  }
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="justify-between"] {
+    flex: none; height: 40px; padding-block: 0;
+  }
+  div[class*="lg:grid-cols-[minmax(0,560px)"] .coach-in { height: 74px; }
+  div[class*="lg:grid-cols-[minmax(0,560px)"] .coach-in > img[alt="Capivara treinadora"] { width: 66px; height: 66px; }
+  div[class*="lg:grid-cols-[minmax(0,560px)"] .coach-in > div {
+    max-height: 74px; font-size: 15px; line-height: 1.35; padding: 0.625rem 1rem;
+  }
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="justify-end"] {
+    top: 118px;
+    right: calc((100% - var(--board) - 64px - var(--panel)) / 2 + var(--panel) + 28px);
+  }
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="mt-3"][class~="px-1"] {
+    margin-top: 4px; height: 30px;
+  }
+  /* Tabuleiro + barra de avaliação, sempre do mesmo tamanho e posição */
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="mt-1"][class~="gap-2"] {
+    flex: none; height: var(--board); margin-top: 4px; gap: 8px;
+  }
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="mt-1"][class~="gap-2"] > div[class~="w-6"] {
+    width: 28px; flex: none;
+  }
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="mt-1"][class~="gap-2"] > div[class~="flex-1"] {
+    flex: none; width: var(--board); min-width: 0;
+  }
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="mt-1"][class~="px-1"] {
+    margin-top: 4px; height: 30px;
+  }
+  /* Controles de navegação presos ao rodapé da coluna: nunca pulam */
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="grid-cols-6"] {
+    flex: none; margin-top: auto; padding-top: 6px;
+  }
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="grid-cols-6"] > button { height: 46px; }
+
+  /* Ações abaixo dos controles (revisão guiada, tentar de novo, categoria):
+     faixas fixas sobre a base do painel lateral, em posições estáveis que
+     não dependem de quais estão visíveis — nada empurra o tabuleiro. */
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > button[class~="mt-3"][class~="w-full"],
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="grid-cols-2"],
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > button[class~="mt-2"],
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="ring-1"] {
+    position: absolute; z-index: 7; margin: 0; width: var(--panel);
+    right: calc((100% - var(--board) - 64px - var(--panel)) / 2);
+    box-shadow: 0 10px 28px rgba(0,0,0,.38);
+  }
+  /* Faixa 1: revisão guiada (botão ou controles do fluxo) */
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > button[class~="mt-3"][class~="w-full"] {
+    bottom: 0.625rem; height: 46px; padding-block: 0;
+  }
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="grid-cols-2"] {
+    bottom: 0.625rem; height: 46px;
+    grid-template-columns: 1fr 1fr 1.15fr; gap: 0.5rem;
+  }
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="grid-cols-2"] > button {
+    height: 46px; padding: 0 0.25rem; font-size: 0.82rem;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; grid-column: auto;
+  }
+  /* Rótulo curto para caber na faixa (texto completo segue no botão) */
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="grid-cols-2"] > button[class~="col-span-2"] {
+    font-size: 0;
+  }
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="grid-cols-2"] > button[class~="col-span-2"]::after {
+    content: "Sair do fluxo guiado"; font-size: 0.82rem;
+  }
+  /* Faixa 2: tentar de novo / mostrar lance / voltar à partida */
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > button[class~="mt-2"] {
+    bottom: calc(0.625rem + 56px); height: 46px; padding-block: 0; font-size: 0.95rem;
+  }
+  /* Faixa 3: navegação por categoria */
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="ring-1"] {
+    bottom: calc(0.625rem + 112px); height: 52px; padding: 0.375rem 0.625rem;
+  }
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div:first-child > div[class~="ring-1"] button {
+    height: 40px; width: 40px;
+  }
+
+  /* Painel lateral: altura total, gráfico e cartão fixos no topo,
+     lista de lances com rolagem interna (lance atual sempre visível).
+     A base reserva o espaço das faixas de ação acima. */
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div[class~="lg:mt-14"] {
+    position: static; margin-top: 0; height: 100%; min-height: 0; min-width: 0;
+    display: flex; flex-direction: column;
+    padding-bottom: calc(0.625rem + 168px);
+  }
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div[class~="lg:mt-14"] > svg[class~="cursor-pointer"] {
+    flex: none; height: 96px !important;
+  }
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div[class~="lg:mt-14"] > div[class~="p-4"] {
+    flex: none; max-height: 36dvh; overflow-y: auto; scrollbar-width: thin;
+  }
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div[class~="lg:mt-14"] > div[class~="overflow-y-auto"] {
+    flex: 1 1 auto; min-height: 120px; max-height: none;
+  }
+  div[class*="lg:grid-cols-[minmax(0,560px)"] > div[class~="lg:mt-14"] > p { flex: none; }
+}
+</style>
 </head>
 <body>
 <div id="root"></div>
@@ -215,6 +414,84 @@ Error generating stack: `+Q.message+`
 ${g} ${A.result}
 `],{type:"application/x-chess-pgn"}),C=URL.createObjectURL(Q),f=document.createElement("a");f.href=C,f.download=`${A.white}-vs-${A.black}-anotado.pgn`.replace(/\s+/g,"-"),f.click(),URL.revokeObjectURL(C)}async function Sj(A){let Q=document.createElement("canvas");Q.width=1080,Q.height=1350;let C=Q.getContext("2d");if(!C)throw Error("Canvas indisponível");let f=C.createLinearGradient(0,0,1080,1350);f.addColorStop(0,"#312e2b"),f.addColorStop(0.6,"#272522"),f.addColorStop(1,"#21201d"),C.fillStyle=f,C.fillRect(0,0,1080,1350),C.fillStyle="#ffffff",C.textAlign="center",C.font="900 64px system-ui, sans-serif",C.fillText(gC,540,110),C.font="700 40px system-ui, sans-serif",C.fillText(`${A.white} × ${A.black}`,540,180),C.font="500 34px system-ui, sans-serif",C.fillStyle="#c3c2c1",C.fillText(`${A.openingEco} ${A.openingName} · ${A.result}`,540,232);let w=(D,a,c)=>{C.fillStyle=c?"#3f3f46":"#ffffff",C.beginPath(),C.roundRect(D,290,300,150,24),C.fill(),C.fillStyle=c?"#ffffff":"#27272a",C.font="900 84px system-ui, sans-serif",C.fillText(a,D+150,395)};C.fillStyle="#ffffff",C.font="700 36px system-ui, sans-serif",C.fillText("Precisão",540,267),w(210,kB(A.accuracy.w),!1),w(570,kB(A.accuracy.b),!0);let e=540;C.textAlign="left";for(let D of BC){let a=WA[D];C.fillStyle="#ffffff",C.font="600 38px system-ui, sans-serif",C.fillText(a.label,90,e),C.fillStyle=a.color,C.font="900 44px system-ui, sans-serif",C.textAlign="center",C.fillText(String(A.counts.w[D]),450,e),C.fillText(String(A.counts.b[D]),730,e),Ln(C,590,e-14,26,D),C.textAlign="left",e+=64}return C.fillStyle="#c3c2c1",C.font="500 30px system-ui, sans-serif",C.textAlign="center",C.fillText(`Rating da partida: ${A.gameRating.w} × ${A.gameRating.b}`,540,e+30),new Promise((D,a)=>Q.toBlob((c)=>c?D(c):a(Error("Falha ao gerar imagem")),"image/png"))}var Jn=I(wB()),Pj=new Tn,lp=document.getElementById("root");if(!lp)throw Error("missing root element");Gp.createRoot(lp).render(Jn.jsx(Rp.StrictMode,{children:Jn.jsx(go,{client:Pj,children:Jn.jsx(dp,{})})}));})();
 
+</script>
+<script>
+/* Botão "Tela cheia" da revisão de partida.
+   A revisão é renderizada pelo app; este script apenas acrescenta o botão à
+   linha do topo da revisão (ao lado do som) e liga/desliga o fullscreen do
+   contêiner da revisão. Um MutationObserver recoloca o botão se a tela for
+   remontada. Se a Fullscreen API não existir no navegador, o botão fica
+   desabilitado com a explicação no título/rótulo. */
+(function () {
+  var ICON_EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
+  var ICON_SHRINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>';
+  var supported = !!(document.fullscreenEnabled && document.documentElement.requestFullscreen);
+
+  function reviewContainer() {
+    return document.querySelector('div[class*="lg:grid-cols-[minmax(0,560px)"]');
+  }
+
+  function syncButton(btn) {
+    var active = !!document.fullscreenElement;
+    btn.innerHTML = (active ? ICON_SHRINK : ICON_EXPAND) +
+      '<span>' + (active ? 'Sair da tela cheia' : 'Tela cheia') + '</span>';
+    btn.setAttribute('aria-label', active ? 'Sair da tela cheia' : 'Tela cheia');
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    btn.title = active ? 'Sair da tela cheia (Esc)' : 'Tela cheia';
+  }
+
+  function ensureButton() {
+    var container = reviewContainer();
+    if (!container) return;
+    var left = container.firstElementChild;
+    var headerRow = left && left.firstElementChild;
+    if (!headerRow) return;
+    var btn = headerRow.querySelector('.cap-fs-btn');
+    if (btn) { syncButton(btn); return; }
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cap-fs-btn';
+    if (!supported) {
+      btn.disabled = true;
+      btn.innerHTML = ICON_EXPAND + '<span>Tela cheia</span>';
+      btn.setAttribute('aria-label', 'Tela cheia não disponível neste navegador');
+      btn.title = 'Tela cheia não disponível neste navegador';
+    } else {
+      syncButton(btn);
+      btn.addEventListener('click', function () {
+        if (document.fullscreenElement) {
+          document.exitFullscreen();
+          return;
+        }
+        var target = reviewContainer();
+        if (!target) return;
+        var p;
+        try { p = target.requestFullscreen({ navigationUI: 'hide' }); }
+        catch (e) { p = null; }
+        if (p && p.catch) {
+          p.catch(function () {
+            try { target.requestFullscreen(); } catch (e2) { /* sem fullscreen */ }
+          });
+        }
+      });
+    }
+    headerRow.appendChild(btn);
+  }
+
+  var scheduled = false;
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(function () { scheduled = false; ensureButton(); });
+  }
+
+  document.addEventListener('fullscreenchange', schedule);
+  var root = document.getElementById('root');
+  if (root && window.MutationObserver) {
+    new MutationObserver(schedule).observe(root, { childList: true, subtree: true });
+  }
+  ensureButton();
+})();
 </script>
 </body>
 </html>
