@@ -16,7 +16,7 @@
 .cap-line b{min-width:53px;text-align:center;color:#272522;background:#eeeee9;border-radius:5px;padding:2px 4px}
 .cap-line:first-of-type span{color:#b0dc81;font-weight:700}
 .cap-note{font-size:13px;color:#c5c0b9;margin-top:8px;line-height:1.4}
-.cap-pieces{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.cap-pieces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
 .cap-pieces button{border-radius:10px;padding:9px 3px;font-size:14px;background:#3d3a37}
 .cap-pieces button[aria-pressed=true]{background:#425536;box-shadow:inset 0 0 0 2px #95c962}
 .cap-pieces img{display:block;margin:0 auto 5px;width:44px;background:#e9edcd;border-radius:6px}
@@ -38,3 +38,7 @@
 .cap-preview {display:grid;grid-template-columns:repeat(6,1fr);max-width:370px;background:#ebecd0;margin-top:10px;border-radius:5px;overflow:hidden}
 .cap-preview img {width:100%;aspect-ratio:1}
 .cap-preview img:nth-child(-n+6):nth-child(even),.cap-preview img:nth-child(n+7):nth-child(odd) {background:#739552}
+
+@media(max-width:480px){
+ .cap-pieces,.cap-samples{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

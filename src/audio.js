@@ -1,4 +1,7 @@
-const defaultSoundPack = "classica";
+const defaultSoundPack = "default";
+const requestedNeo = typeof location !== "undefined" && new URLSearchParams(location.search).get("tema")==="neo";
+const defaultBuffers = new Map();
+let sampleGain = null;
 var Tb = {
     torneio:{baseFreq:264,decay:0.085,bright:3200,gain:0.82},
     classica: {
@@ -14,7 +17,7 @@ var Tb = {
       gain: 1.05
     }
   },
-  savedSoundPack = localStorage.getItem("revisao-sound-pack"),
+  savedSoundPack = requestedNeo ? defaultSoundPack : localStorage.getItem("revisao-sound-pack"),
   Hn = savedSoundPack === "local" || Object.prototype.hasOwnProperty.call(Tb, savedSoundPack) ? savedSoundPack : defaultSoundPack,
   Xv = localStorage.getItem("revisao-muted") === "1",
   iQ = Number(localStorage.getItem("revisao-volume") ?? "0.9");
@@ -30,7 +33,11 @@ function zb() {
   return iQ;
 }
 function Wb(A) {
-  if (iQ = Math.max(0, Math.min(1, A)), localStorage.setItem("revisao-volume", String(iQ)), lg && JB) lg.gain.setTargetAtTime(iQ, JB.currentTime, 0.01);
+  iQ = Math.max(0, Math.min(1, A));
+  localStorage.setItem("revisao-volume", String(iQ));
+  for (const output of [lg, sampleGain]) {
+    if (output && JB) output.gain.setTargetAtTime(iQ, JB.currentTime, 0.01);
+  }
 }
 function Ob() {
   return Hn;
@@ -49,6 +56,10 @@ function _b() {
       let A = window.AudioContext ?? window.webkitAudioContext;
       if (!A) return null;
       JB = new A();
+      // Os MP3 já vêm mixados. Só o volume é aplicado a eles.
+      sampleGain = JB.createGain();
+      sampleGain.gain.value = iQ;
+      sampleGain.connect(JB.destination);
       let B = JB.createDynamicsCompressor();
       B.threshold.value = -18, B.knee.value = 18, B.ratio.value = 8, B.attack.value = 0.001, B.release.value = 0.09, lg = JB.createGain(), lg.gain.value = iQ, lg.connect(B).connect(JB.destination);
       let g = Math.floor(JB.sampleRate * 0.5);
@@ -250,6 +261,7 @@ function playSound(A, B) {
   if (!Q) return;
   if (A !== "click") Vb = g;
   const at = Q.currentTime + 0.001;
+  if (!useFile && Hn===defaultSoundPack && playBuffer(defaultBuffers.get(key), at, sampleGain)) return;
   if (useFile && playImported(key, at)) return;
   if (A === "opponent" && useFile && playImported("move", at)) return;
   if (A === "checkmate" && useFile && playImported("check", at)) return;
@@ -266,7 +278,9 @@ function soundForMove(A, opponent = false) {
 }
 function playReviewMove(A, B, opponent = false) {
   if (aa) clearTimeout(aa), aa = null;
-  if (playSound(soundForMove(A, opponent)), B === "brilliant" || B === "blunder") {
+  playSound(soundForMove(A, opponent));
+  // Não sobrepor alertas sintetizados aos lances do pacote Default.
+  if (Hn !== defaultSoundPack && (B === "brilliant" || B === "blunder")) {
     let g = B;
     aa = setTimeout(() => {
       aa = null, playSound(g);
@@ -286,6 +300,19 @@ const soundFiles = {
   correct: ["correct", "Acerto"], decline: ["decline", "Erro"], click: ["click", "Clique"]
 };
 const soundByName = new Map(Object.entries(soundFiles).map(([event,[name]])=>[name+".mp3",event]));
+// Decodifica uma vez, antes da primeira revisão, sem rede e sem tocar áudio.
+async function prepareDefaultSounds(){
+  const Decoder = globalThis.OfflineAudioContext ?? globalThis.webkitOfflineAudioContext;
+  if(!Decoder) return;
+  const decoder = new Decoder(1,1,44100);
+  await Promise.allSettled(Object.entries(defaultMp3).map(async ([name,base64])=>{
+    const key = soundByName.get(name+".mp3");
+    const bytes = Uint8Array.from(atob(base64), ch=>ch.charCodeAt(0));
+    const buffer = await decoder.decodeAudioData(bytes.buffer);
+    if(key && buffer.length)defaultBuffers.set(key,buffer);
+  }));
+}
+prepareDefaultSounds().catch(()=>{}); // Em caso de codec ausente, permanece o som sintetizado.
 const importedBuffers = new Map();
 const originalBytes = new Map();
 function soundKey(file){
@@ -315,11 +342,13 @@ function loadEffects(){
 }
 if(Hn==="local")loadEffects();
 function playImported(event,at){
-  const buffer = importedBuffers.get(event);
+  return playBuffer(importedBuffers.get(event),at,lg);
+}
+function playBuffer(buffer,at,output){
   if(!buffer)return false;
   const node=JB.createBufferSource();
   node.buffer=buffer;
-  node.connect(lg);
+  node.connect(output);
   node.start(at);
   return true;
 }
