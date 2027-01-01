@@ -557,6 +557,7 @@ function ReviewPage({
             children: [" · linha da engine: ", L.bestPvSanPt.join(" ")]
           })]
         }), reviewLines(A,L),
+        L.comparison && !L.comparison.confirmed && N.jsx("p",{className:"cap-note",children:"Classificação provisória: as duas alternativas ainda não foram comparadas na mesma busca."}),
         A.evals[L.ply]?.refinement?.changed && N.jsx("p",{className:"cap-note",children:"A primeira escolha mudou na reanálise. Confira as variantes."}),
         L.forced && N.jsx("p", {
           className: "mt-1 text-sm text-[var(--dim)]",

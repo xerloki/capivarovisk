@@ -182,7 +182,7 @@ function SummaryPage({
         className: "w-24 rounded-xl bg-neutral-700 py-2 text-center text-3xl font-black text-white shadow",
         children: kB(A.accuracy.b)
       })]
-    }), s && !i && S.jsxs("div", {
+    }), A.comparisonStats && S.jsx("p",{className:"mt-2 text-center text-xs text-[var(--dim)]",children:`${A.comparisonStats.confirmed}/${A.comparisonStats.total} lances com comparação na raiz, primeira opção ou desfecho confirmado.`}), s && !i && S.jsxs("div", {
       className: "mt-3 text-center",
       children: [S.jsx("button", {
         type: "button",
@@ -254,7 +254,7 @@ function SummaryPage({
       className: "grid grid-cols-[1fr_auto_auto] items-center gap-x-4",
       children: [S.jsx("span", {
         className: "text-base font-semibold",
-        children: "Rating da Partida"
+        children: "Desempenho estimado"
       }), S.jsx("div", {
         className: "w-24 rounded-xl bg-white py-2 text-center text-3xl font-black text-neutral-800 shadow",
         children: A.gameRating.w

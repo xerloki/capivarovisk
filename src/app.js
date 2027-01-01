@@ -241,7 +241,7 @@ function Application() {
               marginLeft: "5px",
               opacity: 0.7
             },
-            children: "1.4.6"
+            children: "1.5"
           })]
         })]
       }), G.jsxs("nav", {
@@ -296,7 +296,7 @@ function Application() {
           size: 36
         }), G.jsxs("p", {
           className: "mt-3 text-xl font-black",
-          children: [a.phase==="refine"?"Conferindo lances críticos… ":"Analisando… ", Math.round(a.done / Math.max(1, a.total) * 100), "%"]
+          children: [a.phase==="verify"?"Comparando alternativas… ":a.phase==="refine"?"Conferindo lances críticos… ":"Analisando… ", Math.round(a.done / Math.max(1, a.total) * 100), "%"]
         }), G.jsxs("p", {
           className: "mt-1 text-sm text-[var(--dim)]",
           children: ["Stockfish 19 no seu aparelho · posição ", a.done, " de ", a.total, " · modo ", SC[t.mode].label, G.jsx("span", {
@@ -975,21 +975,21 @@ function Credits() {
       className: "mt-4 space-y-3",
       children: [{
         title: "Engine",
-        body: "Stockfish 19 lite (WASM, single-thread) rodando em Web Workers no seu aparelho — projeto Stockfish, licença GPLv3. Seu PGN não sai do aparelho para a análise. Posições perto de um corte de categoria e candidatos a lance especial ganham uma segunda análise mais profunda (MultiPV 3)."
+        body: "Stockfish 19 lite (WASM, single-thread) rodando em Web Workers no seu aparelho — projeto Stockfish, licença GPLv3. Seu PGN não sai do aparelho para a análise. Posições perto de um corte de categoria e candidatos a lance especial ganham uma segunda análise; buscas direcionadas comparam o lance jogado e a alternativa da máquina."
       }, {
         title: "Regras e PGN",
         body: "chess.js (licença MIT) para ler o PGN, validar lances e gerar posições."
       }, {
         title: "Classificação do Capivarovisk",
-        body: "O Stockfish estima as melhores continuações. O Capivarovisk converte a avaliação em pontos esperados conforme o rating e mede a perda de cada lance. Os limites de Ótimo, Bom, Imprecisão e Erro são 0,03, 0,05, 0,10 e 0,20. Acima disso, Capivarada. Um lance forçado ou a primeira escolha do motor tem perda zero. Alternativas a até 0,10 peão podem empatar se a avaliação seguinte confirmar a proximidade. Os critérios são próprios e podem divergir de outras plataformas.",
+        body: "O Stockfish estima as melhores continuações. O Capivarovisk converte a avaliação em pontos esperados conforme o rating e mede a perda de cada lance. Os limites de Ótimo, Bom, Imprecisão e Erro são 0,03, 0,05, 0,10 e 0,20. Acima disso, Capivarada. Um lance forçado ou a primeira escolha do motor tem perda zero. Comparamos o lance jogado e o melhor na mesma posição e profundidade quando possível; alternativas até 0,10 peão podem empatar. Quando essa comparação não é possível, a classificação é provisória. Os critérios são próprios e podem divergir de outras plataformas.",
         link: ["Help Center do Chess.com — como os lances são classificados", "https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc"]
       }, {
         title: "Lances especiais",
-        body: "Brilhante !!: melhor/quase melhor com sacrifício real de peça (medido por SEE, troca estática), sem já estar completamente ganho sem ele e sem ficar pior depois; recaptura, promoção e saída de xeque não contam. Excelente !: melhor lance e crítico — única opção que segura ou muda o resultado esperado. Traiçoeiro !?: somente lance Bom ou Imprecisão com ameaça concreta (sacrifício, garfo, ameaça de mate, ataque descoberto) difícil de responder; recuos e recapturas simples não contam. Chance Perdida ✕: mate/material/posição ganha após erro do adversário deixados escapar, sem o lance perder material nem permitir mate (aí continua Erro/Capivarada); perder o mate forçado mas seguir ganho também é Chance Perdida, nunca erro grave. Xeque-mate entregue: perda 0,00 sempre — Excelente (!) se é o único mate e as alternativas não ganham, Melhor (★) se havia outros mates ou a posição já estava ganha; a barra fica toda da cor de quem deu mate, com “#”. Permitir mate em 1 é Capivarada (Erro se já estava perdido de mate). Afogamento/material insuficiente é empate de verdade (0,0), e afogar posição ganha é punido pela perda de pontos esperados. Livro: teoria do explorador/base ECO, só no prefixo da abertura. Cada lance mostra a conta no painel da revisão.",
+        body: "Brilhante !!: melhor/quase melhor confirmado, com sacrifício real de peça (troca estática baseada em capturas legais), sem já estar completamente ganho sem ele e sem ficar pior depois; recaptura, promoção e saída de xeque não contam. Excelente !: melhor lance e crítico — única opção que segura ou muda o resultado esperado. Traiçoeiro !?: somente lance Bom ou Imprecisão com ameaça concreta (sacrifício, garfo, ameaça de mate, ataque descoberto) difícil de responder; recuos e recapturas simples não contam. Chance Perdida ✕: oportunidade concreta de obter vantagem decisiva que não foi aproveitada, quando a comparação na mesma raiz sustenta a perda; não é atribuída apenas porque o adversário errou. Xeque-mate entregue: perda 0,00 sempre — Excelente (!) se é o único mate e as alternativas não ganham, Melhor (★) se havia outros mates ou a posição já estava ganha; a barra fica toda da cor de quem deu mate, com “#”. Permitir mate em 1 é Capivarada (Erro se já estava perdido de mate). Afogamento/material insuficiente é empate de verdade (0,0), e afogar posição ganha é punido pela perda de pontos esperados. Livro: teoria do explorador/base ECO, só no prefixo da abertura. Cada lance mostra a conta no painel da revisão.",
         link: ["Guia das 11 classificações, incluindo o Traiçoeiro", "https://chessdock.com/learn/chess-com-move-classifications"]
       }, {
         title: "Precisão",
-        body: "Calculamos a precisão de cada decisão com uma curva própria de perda de pontos esperados. A média exclui lances em que só havia uma jogada legal. A estimativa de desempenho usa a precisão, o resultado e o rating do adversário, quando disponível. Uma partida isolada não determina seu nível.",
+        body: "Calculamos a precisão de cada decisão com a mesma perda de pontos esperados da classificação, usando uma curva própria, ainda não calibrada com partidas reais. A média exclui lances em que só havia uma jogada legal. A estimativa de desempenho usa a precisão, o resultado e o rating do adversário, quando disponível. É uma estimativa heurística, não um Elo calibrado nem uma medida do seu nível real.",
         link: ["Calibração pública da precisão", "https://therooook.com/chess-accuracy/"]
       }, {
         title: "Aberturas",
@@ -1101,7 +1101,7 @@ function vj() {
   });
 }
 function ip(A) {
-  return [`${gC} — ${A.white} × ${A.black} (${A.result})`, `${A.openingEco} ${A.openingName}`, `Precisão: ${kB(A.accuracy.w)} × ${kB(A.accuracy.b)} · Rating da partida: ${A.gameRating.w} × ${A.gameRating.b}`, ...BC.map(g => `${categories[g].label}: ${A.counts.w[g]} × ${A.counts.b[g]}`), A.summary].join(`
+  return [`${gC} — ${A.white} × ${A.black} (${A.result})`, `${A.openingEco} ${A.openingName}`, `Precisão: ${kB(A.accuracy.w)} × ${kB(A.accuracy.b)} · Desempenho estimado: ${A.gameRating.w} × ${A.gameRating.b}`, ...BC.map(g => `${categories[g].label}: ${A.counts.w[g]} × ${A.counts.b[g]}`), A.summary].join(`
 `);
 }
 function downloadPgn(A) {
@@ -1139,5 +1139,5 @@ async function renderSummaryCard(A) {
     let a = categories[D];
     C.fillStyle = "#ffffff", C.font = "600 38px system-ui, sans-serif", C.fillText(a.label, 90, e), C.fillStyle = a.color, C.font = "900 44px system-ui, sans-serif", C.textAlign = "center", C.fillText(String(A.counts.w[D]), 450, e), C.fillText(String(A.counts.b[D]), 730, e), Ln(C, 590, e - 14, 26, D), C.textAlign = "left", e += 64;
   }
-  return C.fillStyle = "#c3c2c1", C.font = "500 30px system-ui, sans-serif", C.textAlign = "center", C.fillText(`Rating da partida: ${A.gameRating.w} × ${A.gameRating.b}`, 540, e + 30), new Promise((D, a) => Q.toBlob(c => c ? D(c) : a(Error("Falha ao gerar imagem")), "image/png"));
+  return C.fillStyle = "#c3c2c1", C.font = "500 30px system-ui, sans-serif", C.textAlign = "center", C.fillText(`Desempenho estimado: ${A.gameRating.w} × ${A.gameRating.b}`, 540, e + 30), new Promise((D, a) => Q.toBlob(c => c ? D(c) : a(Error("Falha ao gerar imagem")), "image/png"));
 }

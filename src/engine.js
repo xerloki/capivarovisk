@@ -3,6 +3,7 @@ class EngineWorker {
   busy = !1;
   ready;
   lines = new Map();
+  iterations = new Map();
   current = null;
   readyResolve = null;
   turnWhite = !0;
@@ -38,34 +39,51 @@ class EngineWorker {
     if (!this.current) return;
     if (A.startsWith("info ") && A.includes(" pv ")) {
       let B = readUciLine(A, this.turnWhite);
-      if (B && !/\b(?:upperbound|lowerbound)\b/.test(A)) this.lines.set(B.multipv, B);
+      if (B && !/\b(?:upperbound|lowerbound)\b/.test(A)) {
+        this.lines.set(B.multipv,B);
+        if(!this.iterations.has(B.depth)) this.iterations.set(B.depth,new Map());
+        this.iterations.get(B.depth).set(B.multipv,B);
+      }
       return;
     }
     if (A.startsWith("bestmove")) {
       let B = this.current;
       this.current = null, this.busy = !1;
-      let g = [...this.lines.values()].sort((Q, C) => Q.multipv - C.multipv);
-      const best=A.split(/\s+/)[1];
-      const top=g.find(line=>line.pv[0]===best);
-      if(top)g=[top,...g.filter(line=>line.pv[0]!==best && Math.abs(line.depth-top.depth)<=1)];
-      if (this.lines.clear(), g.length === 0) {
-        let Q = terminalEvaluation(B.fen);
-        if (Q) g.push(...Q.lines);else {
-          let C = A.split(/\s+/)[1];
-          if (C && C !== "(none)") g.push({
-            multipv: 1,
-            cp: 0,
-            mate: null,
-            depth: 0,
-            pv: [C]
-          });
+      const best=A.split(/\s+/)[1], count=Math.min(B.multiPv,B.searchMoves?.length??legalMoveCount(B.fen));
+      // Uma iteração MultiPV completa evita misturar profundidades ou duplicar lances.
+      const completed=[...this.iterations.values()].reverse().find(lines=>
+        lines.size>=count && lines.get(1)?.pv[0]===best &&
+        new Set([...lines.values()].map(l=>l.pv[0])).size>=count);
+      let g=completed ? [...completed.values()].sort((a,b)=>a.multipv-b.multipv) : [];
+      if(!g.length){
+        const top=[...this.lines.values()].find(line=>line.pv[0]===best);
+        if(top) g=[top];
+        else {
+          // A busca pode ser interrompida antes de publicar o bestmove com score exato.
+          // Usar somente a última iteração medida, sem fabricar uma avaliação neutra.
+          const measured=[...this.iterations.values()].reverse().find(lines=>
+            lines.size>=count && new Set([...lines.values()].map(l=>l.pv[0])).size>=count);
+          if(measured) g=[...measured.values()].sort((a,b)=>a.multipv-b.multipv);
+          else {
+            const latest=[...this.lines.values()].sort((a,b)=>b.depth-a.depth||a.multipv-b.multipv)[0];
+            if(latest)g=[latest];
+          }
         }
+      }
+      this.lines.clear();
+      this.iterations.clear();
+      if(!g.length){
+        const terminal=terminalEvaluation(B.fen);
+        if(terminal) g=terminal.lines;
+        else { this.onIdle?.(); B.reject(Error("O Stockfish não retornou uma avaliação válida. Tente novamente.")); return; }
       }
       this.onIdle?.(), B.resolve({
         fen: B.fen,
         depth: g[0]?.depth ?? 0,
         lines: g,
-        source: "engine"
+        source: "engine",
+        bestVerified:g[0]?.pv[0]===best,
+        incomplete:g[0]?.pv[0]!==best || g.length<count
       });
     }
   }
@@ -80,7 +98,13 @@ class EngineWorker {
       this.onIdle?.();
       return;
     }
-    this.lines.clear(), this.turnWhite = A.fen.split(" ")[1] !== "b", this.send(`setoption name MultiPV value ${A.multiPv}`), this.send(`position fen ${A.fen}`), this.send(`go movetime ${A.movetimeMs}`);
+    this.lines.clear(); this.iterations.clear();
+    this.turnWhite=A.fen.split(" ")[1]!=="b";
+    this.send(`setoption name MultiPV value ${A.multiPv}`);
+    if(A.nodes || A.depth) this.send("setoption name Clear Hash");
+    this.send(`position fen ${A.fen}`);
+    const limit=A.nodes ? "nodes "+A.nodes : A.depth ? "depth "+A.depth : "movetime "+A.movetimeMs;
+    this.send("go "+limit+(A.searchMoves?.length?" searchmoves "+A.searchMoves.join(" "):""));
   }
   stop() {
     this.send("stop");
@@ -116,11 +140,11 @@ function readUciLine(A, B) {
     pv: (w[1] ?? "").trim().split(/\s+/)
   };
 }
-var ij = (A, B, g) => `sf19-v14|${B}|${g}|${A}`;
+var ij = (fen,time,multi,options={}) => `sf19-v15|${time}|${multi}|${options.nodes??""}|${options.depth??""}|${options.searchMoves?.join(",")??""}|${fen}`;
 function dj() {
   try {
     let A = localStorage.getItem("revisao-eval-cache-v1");
-    if (A) return new Map(Object.entries(JSON.parse(A)));
+    if (A) return new Map(Object.entries(JSON.parse(A)).filter(([key])=>key.startsWith("sf19-v15|")));
   } catch {}
   return new Map();
 }
@@ -184,12 +208,12 @@ class EnginePool {
       URL.revokeObjectURL(Q);
     }
   }
-  analyze(fen, movetimeMs, multiPv, signal) {
+  analyze(fen, movetimeMs, multiPv, signal, options = {}) {
     if (signal?.aborted) return Promise.reject(cancelError());
     if (this.failure) return Promise.reject(this.failure);
     const terminal = terminalEvaluation(fen);
     if (terminal) return Promise.resolve(terminal);
-    const key = ij(fen, movetimeMs, multiPv);
+    const key = ij(fen, movetimeMs, multiPv, options);
     if (this.cache.has(key)) return Promise.resolve(this.cache.get(key));
     return new Promise((resolve, reject) => {
       this.queue.push({
@@ -197,6 +221,7 @@ class EnginePool {
         movetimeMs,
         multiPv,
         signal,
+        ...options,
         reject,
         resolve: result => {
           if (signal?.aborted) {
@@ -316,7 +341,14 @@ async function analyzeGame(pgn, options) {
         check();
         if (cloud?.lines.length >= 2) score = cloud;
       }
-      evals[index] = score || (await pool.analyze(fen, preset.movetimeMs, preset.multiPv, signal));
+      if(!score){
+        try { score=await pool.analyze(fen,preset.movetimeMs,preset.multiPv,signal); }
+        catch(error){
+          if(signal.aborted||pool.failure) throw error;
+          score=await pool.analyze(fen,Math.max(800,preset.movetimeMs*2),preset.multiPv,signal);
+        }
+      }
+      evals[index]=score;
       progress();
     }));
     check();
@@ -331,6 +363,21 @@ async function analyzeGame(pgn, options) {
       await Promise.all(refine.map(async i => {
         const result = await pool.analyze(fens[i], time, Math.max(3, preset.multiPv), signal);
         evals[i] = preferEvaluation(evals[i],result);
+        progress();
+      }));
+    }
+    check();
+    const candidates=rankVerificationMoves(game,evals,defaultRating??1500).slice(0,mode==="fast"?12:mode==="balanced"?26:40);
+    if(candidates.length){
+      phase="verify"; done=0; total=candidates.length; onProgress(done,total,phase);
+      const time=Math.max(1000,Math.round(preset.movetimeMs*2.6));
+      await Promise.all(candidates.map(async i=>{
+        const before=evals[i], best=before.lines[0].pv[0], played=game.moves[i].uci;
+        try {
+          const comparison=await pool.analyze(fens[i],time,2,signal,{searchMoves:[best,played]});
+          if(comparison.lines.length>=2 && comparison.depth>=before.depth-1)
+            evals[i]={...before,comparison};
+        } catch(error) { if(signal.aborted||pool.failure)throw error; }
         progress();
       }));
     }

@@ -1,22 +1,10 @@
 var clampValue = (A, B, g) => Math.max(B, Math.min(g, A)),
   p5 = A => clampValue(A, 400, 3000);
-function Qj(A) {
-  return Math.max(0.0005, 0.002 - 0.001 * ((p5(A) - 1500) / 1000));
-}
 function Cj(A) {
   return clampValue(0.002 + 0.0000025 * p5(A), 0.003, 0.0095);
 }
 function K5(A, B) {
   return 1 / (1 + Math.exp(-B * A));
-}
-function accuracyPoints(A, B, g, Q) {
-  if (Q) return ue(Q);
-  if (B !== null) {
-    if (B === 0) return 0.5;
-    let C = 0.004 + 0.002 * Math.min(20, Math.abs(B));
-    return B > 0 ? 1 - C : C;
-  }
-  return K5(A ?? 0, Qj(g));
 }
 function expectedPoints(A, B, g, Q) {
   if (Q) return ue(Q);
@@ -41,7 +29,7 @@ function winningChances(A, B, g) {
   return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Q)) - 1);
 }
 function accuracyByLoss(A) {
-  return clampValue(103.17 * Math.exp(-16 * A) - 3.17, 0, 100);
+  return clampValue(103.17 * Math.exp(-6 * A) - 3.17, 0, 100);
 }
 function k5(A, B) {
   let g = Math.max(0, A - B);
@@ -72,46 +60,46 @@ function buildReview(A, B, g, Q, C, f, w = {}) {
       let y = o(M.color),
         v = s[u] ?? null,
         b = s[u + 1] ?? null,
-        K = v?.lines[0] ?? null,
+        comparison = rootComparison(v,b,M),
+        K = comparison.best ?? v?.lines[0] ?? null,
         aA = v?.lines[1] ?? null,
         BA = b?.lines[0] ?? null,
         wA = K?.pv[0] ?? v?.tablebase?.bestUci ?? null,
-        O = wA !== null && M.uci === wA,
-        EA = (EB, PB) => {
+        O = wA !== null && M.uci === wA && v?.bestVerified!==false && BA?.reason!=="repetition",
+        EA = EB => {
           if (!EB) return null;
-          let Ye = PB === "label" ? expectedPoints(EB.cp, EB.mate, y, EB.terminal) : accuracyPoints(EB.cp, EB.mate, y, EB.terminal);
+          let Ye = expectedPoints(EB.cp, EB.mate, y, EB.terminal);
           return M.color === "w" ? Ye : 1 - Ye;
         },
         CB = BA?.reason === "repetition" ? "draw" : terminalStatus(M.fenAfter),
         pA = CB === null ? null : M.color === "w" ? ue(CB) : 1 - ue(CB),
-        yA = EA(K, "label") ?? 0.5,
-        IB = pA ?? EA(BA, "label") ?? 0.5,
-        SB = EA(aA, "label"),
-        qB = SB === null ? 0 : clampValue(yA - SB, 0, 1),
-        L = EA(K, "acc") ?? 0.5,
-        tg = pA ?? EA(BA, "acc") ?? 0.5,
+        yA = EA(K) ?? 0.5,
+        IB = pA ?? EA(comparison.played) ?? 0.5,
+        SB = sameDepth(v?.lines?.[0],aA) ? EA(aA) : null,
+        qB = SB === null ? 0 : clampValue(EA(v.lines[0]) - SB, 0, 1),
         HB = M.san.includes("#") || CB === (M.color === "w" ? "white-mate" : "black-mate"),
         z = K !== null && K.mate !== null && K.mate !== 0 && (K.mate ?? 0) > 0 === (M.color === "w"),
         fA = K !== null && K.mate !== null && K.mate !== 0 && (K.mate ?? 0) > 0 !== (M.color === "w"),
-        FA = HB || BA !== null && BA.mate !== null && BA.mate !== 0 && (BA.mate ?? 0) > 0 === (M.color === "w"),
-        _B = BA !== null && BA.mate !== null && BA.mate !== 0 && (BA.mate ?? 0) > 0 !== (M.color === "w"),
-        NA = _B && Math.abs(BA?.mate ?? 0) === 1,
-        $B = clampValue(yA - IB, 0, 1),
-        _A = clampValue(L - tg, 0, 1);
-      if (HB) $B = 0, _A = 0;
-      if (z && FA) $B = Math.min($B, 0.01), _A = Math.min(_A, 0.01);
-      if (z && !FA && !_B && IB >= 0.7) _A = Math.min(_A, IB >= 0.95 ? 0.02 : IB >= 0.85 ? 0.04 : 0.07);
+        judged = comparison.played ?? BA,
+        FA = HB || judged !== null && judged.mate !== null && judged.mate !== 0 && (judged.mate ?? 0) > 0 === (M.color === "w"),
+        _B = judged !== null && judged.mate !== null && judged.mate !== 0 && (judged.mate ?? 0) > 0 !== (M.color === "w"),
+        NA = _B && Math.abs(judged?.mate ?? 0) === 1,
+        $B = clampValue(yA - IB, 0, 1);
+      if (HB) $B = 0;
+      if (z && FA) $B = Math.min($B, 0.01);
+
       
       let jg = n.has(u),
         Vg = legalMoveCount(M.fenBefore),
         MQ = Vg <= 1;
-      if (MQ || O) { $B = 0; _A = 0; }
-      const equivalent = !O && $B<=0.015 && !CB && !NA && !z && !_B &&
-        equivalentMove(v?.lines,M.uci);
-      if(equivalent){ $B=0; _A=0; }
-      let RQ = materialOffered(M.fenBefore, M.uci),
-        fC = exchangeValue(M.fenBefore, M.uci),
-        jC = Math.max(yv(M.fenBefore, M.uci), RQ),
+      if (MQ || O) { $B = 0; }
+      const equivalent = !O && !CB && !NA && !_B && comparison.confirmed &&
+        equivalentMove([comparison.best,comparison.played],M.uci);
+      if(equivalent){ $B=0; }
+      let exchange = legalExchange(M.fenBefore,M.uci),
+        RQ = exchange.offered,
+        fC = exchange.net,
+        jC = RQ,
         wC = moveMotifs(M.fenBefore, M.uci, M.fenAfter),
         Xg = ln(M.fenBefore, M.uci, M.fenAfter),
         VC = wA && wA !== M.uci ? ln(M.fenBefore, wA, ej(M.fenBefore, wA) ?? M.fenAfter) : Xg,
@@ -120,7 +108,7 @@ function buildReview(A, B, g, Q, C, f, w = {}) {
         Ne = !!DC && DC.to === M.to && !!DC.captured && !!M.captured,
         TC = 0,
         rB = b?.lines ?? [];
-      if (rB.length >= 2 && rB[0] && rB[1]) {
+      if (sameDepth(rB[0],rB[1])) {
         let EB = expectedPoints(rB[0].cp, rB[0].mate, y, rB[0].terminal),
           PB = expectedPoints(rB[1].cp, rB[1].mate, y, rB[1].terminal);
         TC = Math.abs(EB - PB);
@@ -135,8 +123,10 @@ function buildReview(A, B, g, Q, C, f, w = {}) {
           uci: M.uci,
           bestUci: wA,
           isEngineBest: O,
-          consistent: !v?.refinement?.volatile && !b?.refinement?.volatile &&
-            !v?.refinement?.changed && (K?.depth??0)>=10 && (aA?.depth??0)>=9,
+          equivalent,
+          confirmed:comparison.confirmed,
+          consistent: comparison.confirmed && !v?.refinement?.volatile && !b?.refinement?.volatile &&
+            !v?.refinement?.changed && (v?.lines[0]?.depth??0)>=14 && sameDepth(v?.lines[0],aA),
           loss: $B,
           epBest: yA,
           epAfter: IB,
@@ -188,11 +178,12 @@ function buildReview(A, B, g, Q, C, f, w = {}) {
         loss: $B,
         epBefore: yA,
         epAfter: IB,
-        accLoss: _A,
-        rule: equivalent && Hg==="best" ? "Alternativa equivalente na mesma busca (diferença de até 0,10 peão)." : P,
+        accLoss: $B,
+        rule: equivalent && Hg==="best" ? "Alternativa equivalente na mesma busca (até 0,10 peão ou mesmo mate)." : P,
+        comparison:{method:comparison.method,confirmed:comparison.confirmed,depthBefore:K?.depth??0,depthAfter:comparison.played?.depth??0},
         ratingUsed: y,
         seeNet: fC,
-        accuracy: accuracyByLoss(_A),
+        accuracy: accuracyByLoss($B),
         evalBefore: K,
         evalAfter: terminalLine(M.fenAfter) ?? BA,
         bestUci: wA,
@@ -251,6 +242,8 @@ function buildReview(A, B, g, Q, C, f, w = {}) {
       openingVariation: g.variation ?? "",
       noveltyPly: g.noveltyPly,
       moves: i,
+      methodologyVersion:"1.5",
+      comparisonStats:{total:i.length,confirmed:i.filter(m=>m.comparison.confirmed||m.forced).length},
       evals: s,
       accuracy: {
         w: h("w"),
@@ -276,33 +269,18 @@ function buildReview(A, B, g, Q, C, f, w = {}) {
     };
   return J.summary = coachSummary(J), J;
 }
-function detectMissedChances(A) {
-  for (let B = 1; B < A.length; B++) {
-    let g = A[B - 1],
-      Q = A[B];
-    if (!g || !Q) continue;
-    if (["book", "brilliant", "great", "tricky", "best", "blunder"].includes(Q.category)) continue;
-    if (Q.san.includes("#") || Q.evalAfter?.terminal || terminalStatus(Q.fenAfter) !== null) continue;
-    let C = Q.bestUci && Q.bestUci !== Q.uci ? exchangeValue(Q.fenBefore, Q.bestUci) : 0,
-      f = Q.evalAfter?.mate !== null && Q.evalAfter !== null && Q.evalAfter.mate !== 0 && (Q.evalAfter.mate ?? 0) > 0 !== (Q.color === "w");
-    if (C >= 2.5 && (Q.epBefore ?? 0) >= 0.6 && (Q.epAfter ?? 0) >= 0.55 && Q.loss >= 0.01 && (g.loss >= 0.05 || (Q.epBefore ?? 0) >= 0.88) && (Q.seeNet ?? 0) > -2 && !f) {
-      Q.category = "miss", Q.rule = `Havia captura ganhando material claro (SEE +${C}) após o erro do adversário e o lance não aproveitou, sem perder material nem permitir mate.`;
-      continue;
+function detectMissedChances(moves) {
+  for (const m of moves) {
+    if (!m.comparison?.confirmed || !["good","inaccuracy","mistake"].includes(m.category)) continue;
+    if (m.evalAfter?.terminal || terminalStatus(m.fenAfter) || m.seeNet<=-2) continue;
+    const gain=m.bestUci && m.bestUci!==m.uci ? exchangeValue(m.fenBefore,m.bestUci):0;
+    const mate=m.evalBefore?.mate && (m.evalBefore.mate>0)===(m.color==="w");
+    // Uma chance perdida deve alterar de modo relevante a vantagem, não apenas desperdiçar material em posição ganha.
+    if (m.loss>=0.05 && m.epBefore>=0.70 && m.epAfter>=0.42 && m.epAfter<=0.84 &&
+        (gain>=2.5 || mate || m.epBefore>=0.90)) {
+      m.category="miss";
+      m.rule="Havia uma oportunidade concreta de obter vantagem decisiva; a comparação na mesma raiz indica que o lance desperdiçou parte relevante dessa vantagem.";
     }
-    if (Q.category === "excellent") continue;
-    let w = Q.ratingUsed ?? 1500,
-      e = w < 1200 ? 350 : w < 2000 ? 300 : 250,
-      D = Q.evalBefore?.mate !== null && Q.evalBefore !== null && Q.evalBefore.mate !== 0 && (Q.evalBefore.mate ?? 0) > 0 === (Q.color === "w"),
-      a = Q.evalBefore ? m5(Q.evalBefore, Q.color) : null,
-      c = D || a !== null && a >= e || (Q.epBefore ?? 0) >= 0.88,
-      o = g.loss >= 0.15 && (Q.epBefore ?? 0) >= 0.65;
-    if (!c && !o) continue;
-    if (!(g.loss >= 0.08 || D || (Q.epBefore ?? 0) >= 0.93)) continue;
-    if (Q.loss < (o && !c ? 0.08 : 0.05)) continue;
-    if ((Q.epAfter ?? 0) < 0.38) continue;
-    if (Q.evalAfter?.mate !== null && Q.evalAfter !== null && Q.evalAfter.mate !== 0 && (Q.evalAfter.mate ?? 0) > 0 !== (Q.color === "w")) continue;
-    if ((Q.seeNet ?? 0) <= -2) continue;
-    Q.category = "miss", Q.rule = D ? "Havia mate forçado após o erro do adversário e o lance deixou escapar, sem perder material nem permitir mate." : "O adversário errou e havia posição ganha/material claro; o lance deixou a chance escapar sem perder material.";
   }
 }
 function m5(A, B) {
@@ -386,7 +364,7 @@ function classifyMove(A) {
       category: "best",
       rule: "Único lance legal — e é xeque-mate. Melhor (★), perda 0,00."
     };
-    if (A.matingMoveCount <= 1 && Q <= 0.65 && A.legalCount > 2) return {
+    if (A.epSecond != null && A.matingMoveCount <= 1 && Q <= 0.65 && A.legalCount > 2) return {
       category: "great",
       rule: `Xeque-mate único e decisivo: as alternativas ficavam em ${formatPoints(Q)} pontos esperados, sem vitória clara. Excelente (!), perda 0,00.`
     };
@@ -419,7 +397,7 @@ function classifyMove(A) {
     category: "great",
     rule: a ? `Melhor lance e praticamente o único que segura: a 2ª opção fica em ${formatPoints(f)} pontos esperados (diferença de ${formatPoints(A.secondGap)}).` : `Melhor lance que muda o resultado esperado: alternativas em ${formatPoints(f)}, este lance leva a ${formatPoints(A.epAfter)}.`
   };
-  if (!A.isEngineBest && A.loss > 0.03 && A.loss <= 0.1 && A.ply >= 3 && !A.isRecapture && !A.retreat && A.epAfter >= 0.25 && A.epAfter <= 0.82) {
+  if (A.confirmed && !A.isEngineBest && A.loss > 0.03 && A.loss <= 0.1 && A.ply >= 3 && !A.isRecapture && !A.retreat && A.epAfter >= 0.25 && A.epAfter <= 0.82) {
     let n = A.threats.filter(h => ["sacrifice", "fork", "double-attack", "mate-threat", "discovered-attack", "discovered-check"].includes(h)),
       t = n.some(h => A.bestThreats.includes(h)),
       s = C <= 1200 ? 0.06 : C <= 2000 ? 0.08 : 0.1,
@@ -443,7 +421,7 @@ function classifyMove(A) {
       rule: `Permite xeque-mate em 1; a posição já era ruim (${formatPoints(A.epBest)} pontos esperados), mas ainda havia defesa: Erro.`
     };
   }
-  if (A.bestMateForMover && !A.afterMateForMover && !A.afterMateAgainst && A.terminalAfter === null && A.loss > 0.1 && A.epAfter >= 0.45) return {
+  if (A.confirmed && A.bestMateForMover && !A.afterMateForMover && !A.afterMateAgainst && A.terminalAfter === null && A.loss > 0.1 && A.epAfter >= 0.45) return {
     category: "miss",
     rule: `Havia mate forçado e o lance deixou escapar, mas a posição segue ${A.epAfter >= 0.7 ? "ganha" : "favorável"} (${formatPoints(A.epAfter)} pontos esperados): Chance Perdida, não erro grave.`
   };
@@ -451,9 +429,13 @@ function classifyMove(A) {
     category: "best",
     rule: "Primeira escolha da engine (perda 0,00)."
   };
-  if (A.loss <= 0.001) return {
+  if (A.equivalent) return {
     category: "best",
     rule: `Empate técnico com a primeira escolha (perda ${formatPoints(A.loss)}).`
+  };
+  if (A.loss <= 0.001 && !A.isEngineBest) return {
+    category: "excellent",
+    rule: "Sem perda mensurável; a equivalência à primeira escolha não foi confirmada."
   };
   if (A.bestMateForMover && A.afterMateForMover) return {
     category: "excellent",
@@ -502,4 +484,26 @@ function rankCriticalPositions(A, B, g = 1500) {
     }
     e = i;
   }), [...f.keys()].sort((a,b)=>f.get(b)-f.get(a)||a-b);
+}
+
+// Reavaliar primeiro candidatos ausentes do MultiPV e pontos sensíveis aos limiares.
+function verificationPriority(move,before,after,rating) {
+  const best=before?.lines?.[0];
+  if (!best?.pv?.[0] || best.pv[0]===move.uci || before.source==="tablebase" || after?.lines?.[0]?.terminal) return 0;
+  const compared=rootComparison(before,after,move);
+  const points=l=>l ? expectedPoints(l.cp,l.mate,rating,l.terminal) : .5;
+  const sign=move.color==="w"?1:-1;
+  const successor=Math.max(0,(points(best)-points(after?.lines?.[0]))*sign);
+  const loss=Math.max(0,(points(compared.best)-points(compared.played))*sign);
+  const boundary=[.03,.05,.1,.2].some(k=>Math.abs(loss-k)<.025);
+  const disagreement=Math.abs(loss-successor);
+  if(compared.confirmed && disagreement<.035 && !(boundary&&best.depth<14)) return 0;
+  return (!compared.confirmed?5:0)+(loss<=.035?4:0)+(boundary?3:0)+
+    (loss>=.18?3:0)+(best.mate!=null||after?.lines?.[0]?.mate!=null?4:0)+
+    (before.refinement?.volatile||after?.refinement?.volatile?3:0)+disagreement*10+loss+.01;
+}
+function rankVerificationMoves(game,evals,defaultRating=1500) {
+  return game.moves.map((move,i)=>({i,score:verificationPriority(move,evals[i],evals[i+1],
+    readRating(game.headers[move.color==="w"?"WhiteElo":"BlackElo"])??defaultRating)}))
+    .filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.i-b.i).map(x=>x.i);
 }

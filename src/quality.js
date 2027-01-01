@@ -1,12 +1,38 @@
 // As pontuações internas são da perspectiva das brancas. Compare as alternativas
 // na mesma raiz, para não confundir uma mudança de profundidade com perda real.
+function sameDepth(a,b) {
+  return !!a && !!b && a.depth>0 && a.depth===b.depth &&
+    !a.terminal && !b.terminal && [a,b].every(l=>Number.isFinite(l.cp)||Number.isFinite(l.mate));
+}
 function equivalentMove(lines, uci) {
   const best=lines?.[0], candidate=lines?.find(line=>line.pv?.[0]===uci);
-  if(!candidate || !best || candidate.terminal || best.terminal) return false;
+  if(!sameDepth(best,candidate)) return false;
   if(candidate.mate!=null || best.mate!=null)
     return candidate.mate!=null && candidate.mate===best.mate && candidate.mate!==0;
-  return Number.isFinite(candidate.cp) && Number.isFinite(best.cp) &&
-    Math.abs(best.cp-candidate.cp)<=10 && Math.abs(best.depth-candidate.depth)<=1;
+  return Math.abs(best.cp-candidate.cp)<=10;
+}
+function rootComparison(before,after,move) {
+  const best=before?.lines?.[0], next=after?.lines?.[0];
+  const candidate=before?.lines?.find(l=>l.pv?.[0]===move.uci);
+  const paired=before?.comparison;
+  const pairBest=paired?.lines?.find(l=>l.pv?.[0]===best?.pv?.[0]);
+  const pairPlayed=paired?.lines?.find(l=>l.pv?.[0]===move.uci);
+  if(next?.terminal) return {best,played:next,method:"terminal",confirmed:true};
+  if(best?.pv?.[0]===move.uci && before.bestVerified!==false) return {best,played:best,method:"first",confirmed:true};
+  if(sameDepth(pairBest,pairPlayed) && !paired.incomplete) {
+    if(paired.lines[0]===pairBest)
+      return {best:pairBest,played:pairPlayed,method:"paired",confirmed:true};
+    // A busca restrita favoreceu o lance jogado, mas não revalidou todas as outras alternativas.
+    if(paired.lines[0]===pairPlayed)
+      return {best:pairBest,played:pairPlayed,method:"paired-reversed",confirmed:false};
+  }
+  if(sameDepth(best,candidate) && !before.incomplete) return {best,played:candidate,method:"multipv",confirmed:true};
+  return {best,played:next,method:"successor",confirmed:false};
+}
+function comparisonLabel(comparison) {
+  if(!comparison)return "";
+  const labels={terminal:"Desfecho confirmado",first:"Primeira opção da busca",paired:"Comparação direcionada na mesma raiz",multipv:"Comparação MultiPV na mesma raiz",successor:"Estimativa provisória entre posições","paired-reversed":"Busca direcionada mudou a ordem; melhor global provisório"};
+  return labels[comparison.method]+(comparison.depthBefore?" · prof. "+comparison.depthBefore+(comparison.depthAfter!==comparison.depthBefore?" / "+comparison.depthAfter:""):"")+".";
 }
 function decisionAccuracy(moves){
   const decisions=moves.filter(move=>!move.forced);
@@ -34,6 +60,7 @@ function reviewLines(review, move){
   const score=review.evals[move.ply], variations=score?.lines?.filter(line=>line.pv?.length).slice(0,3);
   if(!variations?.length)return null;
   const text=refinementLabel(score.refinement);
+  const compared=score.comparison?.lines?.filter(l=>l.pv?.length);
   const source=score.source==="tablebase"?"Base de finais":score.source==="cloud"?"Nuvem":"Stockfish";
   return N.jsxs("details",{className:"cap-lines",children:[
     N.jsx("summary",{children:source+" · "+variations.length+(variations.length===1?" linha":" linhas")+
@@ -42,6 +69,13 @@ function reviewLines(review, move){
       N.jsx("b",{children:formatEval(line)}),N.jsx("span",{children:variationSan(move.fenBefore,line.pv,6).join(" ")})
     ]},index)),
     N.jsx("p",{className:"cap-note",children:"Posição antes do lance. Valores positivos favorecem as brancas."}),
-    text&&N.jsx("p",{className:"cap-note",children:text})
+    text&&N.jsx("p",{className:"cap-note",children:text}),
+    move.comparison&&N.jsx("p",{className:"cap-note",children:comparisonLabel(move.comparison)}),
+    compared?.length>=2&&move.comparison?.method.startsWith("paired")&&N.jsxs("div",{children:[
+      N.jsx("p",{className:"cap-note",children:"Busca direcionada:"}),
+      ...compared.map((line,index)=>N.jsxs("div",{className:"cap-line",children:[
+        N.jsx("b",{children:formatEval(line)}),N.jsx("span",{children:variationSan(move.fenBefore,line.pv,6).join(" ")})
+      ]},"paired-"+index))
+    ]})
   ]},move.ply);
 }

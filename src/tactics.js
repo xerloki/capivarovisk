@@ -1,33 +1,51 @@
-function yv(A, B) {
-  try {
-    let g = new oA(A),
-      Q = g.move({
-        from: B.slice(0, 2),
-        to: B.slice(2, 4),
-        promotion: B[4]
-      });
-    if (!Q) return 0;
-    let C = Q.to,
-      f = vB[Q.promotion ?? Q.piece] ?? 0,
-      w = Q.captured ? vB[Q.captured] ?? 0 : 0,
-      e = g.attackers(C, g.turn());
-    if (e.length === 0) return 0;
-    let D = 1 / 0;
-    for (let n of e) {
-      let t = g.get(n);
-      if (t) D = Math.min(D, vB[t.type] ?? 0);
-    }
-    if (!isFinite(D)) return 0;
-    let a = f - w;
-    if (D < f && a >= 1.8) return a;
-    let c = g.attackers(C, Q.color),
-      o = a;
-    if (c.length > 0) o -= D;
-    return Math.max(0, o);
-  } catch {
-    return 0;
-  }
+// Material líquido após uma sequência de capturas legais na mesma casa.
+// Não é uma avaliação posicional: a opção de não continuar a troca vale zero.
+function captureGain(move) {
+  return (vB[move.captured] ?? 0) + (move.promotion ? (vB[move.promotion] ?? 0) - vB.p : 0);
 }
+const exchangeCache=new Map();
+function legalExchange(fen,uci) {
+  const key=fen+"|"+uci;
+  if(exchangeCache.has(key)) return exchangeCache.get(key);
+  const value=calculateExchange(fen,uci);
+  if(exchangeCache.size>=512) exchangeCache.delete(exchangeCache.keys().next().value);
+  exchangeCache.set(key,value);
+  return value;
+}
+function calculateExchange(fen, uci) {
+  try {
+    const board = new oA(fen);
+    const move = board.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]});
+    if (!move) return {net:0,offered:0};
+    const target = move.to, initial = captureGain(move);
+    const captures = () => board.moves({verbose:true}).filter(m=>m.to===target && m.captured);
+    const first = captures(), memo = new Map();
+    let remaining = 2048;
+    function reply() {
+      if (--remaining < 0) throw Error("Limite de troca");
+      const key = board.fen().split(" ").slice(0,4).join(" ");
+      if (memo.has(key)) return memo.get(key);
+      let value = 0;
+      for (const m of captures()) {
+        board.move(m);
+        const gain = captureGain(m) - reply();
+        board.undo();
+        value = Math.max(value,gain);
+      }
+      memo.set(key,value);
+      return value;
+    }
+    let loss = 0;
+    for (const m of first) {
+      board.move(m);
+      loss = Math.max(loss,captureGain(m)-reply());
+      board.undo();
+    }
+    const net=initial-loss;
+    return {net,offered:net<0 ? Math.max(0,(vB[move.promotion ?? move.piece] ?? 0)-initial):0};
+  } catch { return {net:0,offered:0}; }
+}
+function yv(fen,uci) { return legalExchange(fen,uci).offered; }
 function legalMoveCount(A) {
   try {
     return new oA(A).moves().length;
@@ -67,9 +85,11 @@ function moveMotifs(A, B, g) {
     if (f.flags.includes("k") || f.flags.includes("q")) Q.push("castle");
     if (f.promotion) Q.push("promotion");
     let a = [];
+    const turnFen=g.split(" "); turnFen[1]=e; turnFen[3]="-";
+    const attacks = new oA(turnFen.join(" ")).moves({verbose:true}).filter(m=>m.from===f.to && m.captured);
     for (let n of w.board()) for (let t of n) {
       if (!t || t.color !== D) continue;
-      if (w.attackers(t.square, e).includes(f.to) && (t.type === "k" || (vB[t.type] ?? 0) >= 3)) a.push(t.square);
+      if ((t.type==="k" && w.attackers(t.square,e).includes(f.to)) || ((vB[t.type]??0)>=3 && attacks.some(m=>m.to===t.square))) a.push(t.square);
     }
     if (a.length >= 2 && f.piece === "n") Q.push("fork");else if (a.length >= 2) Q.push("double-attack");
     if (yv(A, B) >= 2) Q.push("sacrifice");
@@ -173,66 +193,8 @@ function formatEval(A) {
 function kB(A, B = 1) {
   return A.toFixed(B).replace(".", ",");
 }
-function exchangeValue(A, B) {
-  try {
-    let g = new oA(A),
-      Q = g.move({
-        from: B.slice(0, 2),
-        to: B.slice(2, 4),
-        promotion: B[4]
-      });
-    if (!Q) return 0;
-    let C = Q.to,
-      f = vB[Q.promotion ?? Q.piece] ?? 0,
-      w = [Q.captured ? vB[Q.captured] ?? 0 : 0],
-      e = Q.color === "w" ? "b" : "w";
-    for (let D = 1; D < 16; D++) {
-      let a = g.attackers(C, e);
-      if (!a.length) break;
-      let c = null,
-        o = 1 / 0;
-      for (let n of a) {
-        let t = g.get(n);
-        if (!t) continue;
-        let s = t.type === "k" ? 100 : vB[t.type] ?? 0;
-        if (s < o) o = s, c = n;
-      }
-      if (!c) break;
-      if (o >= 100) {
-        if (g.attackers(C, e === "w" ? "b" : "w").length) break;
-      }
-      w.push(f - (w[D - 1] ?? 0)), g.remove(c), f = o >= 100 ? 0 : o, e = e === "w" ? "b" : "w";
-    }
-    for (let D = w.length - 1; D > 0; D--) w[D - 1] = -Math.max(-(w[D - 1] ?? 0), w[D] ?? 0);
-    return w[0] ?? 0;
-  } catch {
-    return 0;
-  }
-}
-function materialOffered(A, B) {
-  try {
-    let g = new oA(A),
-      Q = g.move({
-        from: B.slice(0, 2),
-        to: B.slice(2, 4),
-        promotion: B[4]
-      });
-    if (!Q) return 0;
-    let C = vB[Q.promotion ?? Q.piece] ?? 0,
-      f = Q.captured ? vB[Q.captured] ?? 0 : 0,
-      w = g.attackers(Q.to, g.turn());
-    if (!w.length) return 0;
-    let e = 1 / 0;
-    for (let D of w) {
-      let a = g.get(D);
-      if (a) e = Math.min(e, a.type === "k" ? 100 : vB[a.type] ?? 0);
-    }
-    if (e < C) return Math.max(0, C - f);
-    return 0;
-  } catch {
-    return 0;
-  }
-}
+function exchangeValue(fen,uci) { return legalExchange(fen,uci).net; }
+function materialOffered(fen,uci) { return legalExchange(fen,uci).offered; }
 function inCheck(A) {
   try {
     return new oA(A).inCheck();
@@ -259,38 +221,16 @@ function ln(A, B, g) {
       if (t[1] = e, t[3] = "-", new oA(t.join(" ")).moves({
         verbose: !0
       }).some(i => i.san.includes("#"))) Q.add("mate-threat");
-    } else if (w.san.includes("+") && Q.has("sacrifice")) Q.add("mate-threat");
-    let a = new oA(g),
-      c = w.from.charCodeAt(0) - 97,
-      o = Number(w.from[1]) - 1,
-      n = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-    for (let [t, s] of n) {
-      let i = c - t,
-        h = o - s,
-        F = null;
-      while (i >= 0 && i < 8 && h >= 0 && h < 8) {
-        let H = `${"abcdefgh"[i]}${h + 1}`,
-          d = a.get(H);
-        if (d) {
-          if (d.color === e) {
-            let R = t !== 0 && s !== 0;
-            if (d.type === "q" || R && d.type === "b" || !R && d.type === "r") F = d.type;
-          }
-          break;
-        }
-        i -= t, h -= s;
-      }
-      if (!F) continue;
-      i = c + t, h = o + s;
-      while (i >= 0 && i < 8 && h >= 0 && h < 8) {
-        let H = `${"abcdefgh"[i]}${h + 1}`,
-          d = a.get(H);
-        if (d) {
-          if (d.color === D && (d.type === "k" || (vB[d.type] ?? 0) >= 3)) Q.add(d.type === "k" ? "discovered-check" : "discovered-attack");
-          break;
-        }
-        i += t, h += s;
-      }
+    }
+    const a = new oA(g), before = new oA(A);
+    for (const row of a.board()) for (const target of row) {
+      if (!target || target.color!==D || (target.type!=="k" && (vB[target.type]??0)<3)) continue;
+      const old = before.attackers(target.square,e);
+      if (a.attackers(target.square,e).some(square=>{
+        const piece=a.get(square);
+        return square!==w.to && piece && ["b","r","q"].includes(piece.type) &&
+          !old.includes(square) && before.get(square)?.type===piece.type;
+      })) Q.add(target.type==="k"?"discovered-check":"discovered-attack");
     }
     for (let t of a.board()) for (let s of t) {
       if (!s || s.color !== D || (vB[s.type] ?? 0) < 3) continue;
