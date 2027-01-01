@@ -11,7 +11,7 @@ function ReviewPage({
   onNewGame
 }) {
   let [e, D] = tA.useState(B),
-    [a, c] = tA.useState("w"),
+    [a, c] = tA.useState(A.ownerColor === "b" ? "b" : "w"),
     [o, n] = tA.useState(!1),
     [t, s] = tA.useState(sn()),
     [i, h] = tA.useState(g),

@@ -395,7 +395,7 @@ function EvalBar({
 }) {
   let C = g === "white-mate" || g === "black-mate" || B === 0,
     f = g ? g === "white-mate" ? 100 : g === "black-mate" ? 0 : 50 : B !== null && B !== 0 ? B > 0 ? 100 : 0 : B === 0 ? 50 : 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1200, Math.min(1200, A ?? 0)))) - 1),
-    w = Q === "w" ? f : 100 - f,
+    w = f, // brancas sempre embaixo: virar o tabuleiro não inverte a barra
     e = C ? "#" : g === "draw" ? "0,0" : B !== null ? `M${Math.abs(B)}` : Math.abs((A ?? 0) / 100).toFixed(1).replace(".", ","),
     D = g === "white-mate" ? "Xeque-mate das brancas" : g === "black-mate" ? "Xeque-mate das pretas" : g === "draw" ? "Empate" : `Avaliação ${e}`;
   return bA.jsxs("div", {

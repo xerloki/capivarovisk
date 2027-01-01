@@ -5,7 +5,7 @@ class na extends Error {
     this.attempts = B;
   }
 }
-function xn(A, B) {
+function xn(A, B, owner) {
   return A.map(g => ({
     id: g.id,
     label: g.label,
@@ -13,7 +13,8 @@ function xn(A, B) {
     date: g.playedAt > 0 ? new Date(g.playedAt).toLocaleDateString("pt-BR") : "",
     white: g.white,
     black: g.black,
-    source: B
+    source: B,
+    owner
   }));
 }
 var jv = "capivarovisk-import-cache-v1";
@@ -60,7 +61,7 @@ async function importGames(A, B, g) {
       }],
       D = q5(A, Q);
     if (D) return {
-      games: xn(D.games, A),
+      games: xn(D.games, A, Q),
       notice: Zv(D.ts),
       route: "cache",
       attempts: e
@@ -68,13 +69,13 @@ async function importGames(A, B, g) {
     throw new na("Não consegui buscar as partidas agora pelo seu navegador. Confira sua conexão, tente de novo em instantes, ou cole o PGN manualmente acima.", e);
   }
   if (f.ok) return Rj(A, Q, f.games), {
-    games: xn(f.games, A),
+    games: xn(f.games, A, Q),
     notice: null,
     route: f.route,
     attempts: f.attempts
   };
   if (f.cachedGames.length && f.cachedAt) return {
-    games: xn(f.cachedGames, A),
+    games: xn(f.cachedGames, A, Q),
     notice: Zv(Date.parse(f.cachedAt)),
     route: "cache",
     attempts: f.attempts

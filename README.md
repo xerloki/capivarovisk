@@ -2,7 +2,7 @@
 
 <img src="og.jpg" alt="Capivarovisk — capivara treinadora de óculos e cachecol verde ao lado de um tabuleiro de xadrez" width="820">
 
-# Capivarovisk 1.6.7
+# Capivarovisk 1.6.8
 
 **Revisão de partidas de xadrez com classificação de lances, precisão e uma treinadora capivara.**
 
@@ -27,6 +27,10 @@ Grátis, sem cadastro e sem instalar nada. A análise roda no seu próprio apare
 - **Perfil e histórico local** com salvamento automático, armazenamento IndexedDB, estatísticas pessoais, backup JSON e exportação do PGN anotado.
 - **Bases públicas do Lichess opcionais** (explorador de aberturas, tablebase de finais e avaliação em nuvem), desligadas por padrão. Para analisar sem enviar posições, mantenha desligados tanto as bases públicas quanto o reforço em nuvem.
 
+
+## Versão 1.6.8 — perspectiva do titular e barra estável
+
+Partida importada do seu perfil (Chess.com ou Lichess) abre a revisão na sua perspectiva, jogando de brancas ou de pretas. E a barra de avaliação não inverte mais ao virar o tabuleiro: as brancas ficam sempre embaixo. A capivara ganhou 36 curiosidades do xadrez brasileiro (Mequinho, Trompowsky, Fier, Supi, Leitão e companhia): são 103 no total.
 
 ## Versão 1.6.7 — análise mais rápida e capivara com mais repertório
 

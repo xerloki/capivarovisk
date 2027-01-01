@@ -52,7 +52,7 @@ function Application() {
       done: 0,
       total: 1
     }),
-    [o, n] = DA.useState(() => Math.floor(Math.random() * 64)),
+    [o, n] = DA.useState(() => Math.floor(Math.random() * vv.length)),
     [t, s] = DA.useState(uj),
     [i, h] = DA.useState(-1),
     [F, H] = DA.useState(!1),
@@ -156,6 +156,10 @@ function Application() {
         result.whiteAvatar = avatars.whiteAvatar;
         result.blackAvatar = avatars.blackAvatar;
         if(players?.source)result.historySource=players.source;
+        if(players?.owner){
+          const own=players.owner.trim().toLowerCase();
+          result.ownerColor = (players.white??"").trim().toLowerCase()===own ? "w" : (players.black??"").trim().toLowerCase()===own ? "b" : result.ownerColor;
+        }
         if(t.autoSave!==false){
           c({done:1,total:1,phase:"save"});
           try{
@@ -257,7 +261,7 @@ function Application() {
               marginLeft: "5px",
               opacity: 0.7
             },
-            children: "1.6.7"
+            children: "1.6.8"
           })]
         })]
       }), G.jsxs("nav", {
@@ -300,7 +304,8 @@ function Application() {
         w(O.pgn), b(O.pgn, {
           source: O.source,
           white: O.white,
-          black: O.black
+          black: O.black,
+          owner: O.owner
         });
       }
     }), B === "analyzing" && G.jsxs("div", {
