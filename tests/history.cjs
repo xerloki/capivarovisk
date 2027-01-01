@@ -24,7 +24,10 @@ test('Backup • validação integral, mantém avaliações antigas e não alter
   assert.equal(prepared.analyses[0].accuracyWhite,76);
   assert.throws(()=>app.prepareHistoryBackup(JSON.stringify({...pack,analyses:[{payload},{payload:"{}"}]})),/Análise 2 inválida/);
   assert.throws(()=>app.prepareHistoryBackup(JSON.stringify({...pack,version:99})),/backup JSON/);
-  assert.equal(app.prepareHistoryBackup(JSON.stringify([{payload}])).analyses.length,1);
+  const legacy=app.prepareHistoryBackup(JSON.stringify([{payload}]));
+  assert.equal(legacy.analyses.length,1);
+  assert.equal(legacy.profile,null);
+  assert.equal(app.prepareHistoryBackup(JSON.stringify({...pack,profile:null})).profile,null);
 });
 test('Migração • registros inválidos não são apagados',()=>{
   const payload=JSON.stringify(fixture()),raw=JSON.stringify([{id:101,payload},{id:102,payload:"nada"}]);

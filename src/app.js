@@ -379,7 +379,7 @@ function Application() {
           type:"button",onClick:()=>{w(Q.pgn);void b(Q.pgn,{source:Q.historySource,white:Q.white,black:Q.black},true)},
           className:"rounded-full bg-[#3d3a37] px-4 py-2 font-bold",children:"Reanalisar"
         }), G.jsx("button",{
-          type:"button",onClick:()=>downloadHistoryJSON({format:"capivarovisk-backup",version:1,profile:historyEmptyProfile(),
+          type:"button",onClick:()=>downloadHistoryJSON({format:"capivarovisk-backup",version:1,profile:null,
             analyses:[{createdAt:new Date().toISOString(),payload:JSON.stringify(Q)}]},"capivarovisk-analise.json"),
           className:"rounded-full bg-[#3d3a37] px-4 py-2 font-bold",children:"Backup da análise"
         }), G.jsxs("button", {

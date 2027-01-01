@@ -242,10 +242,10 @@ async function historyExport(){
 function prepareHistoryBackup(text){
   if(typeof text!=="string"||text.length>160*1024*1024)throw Error("Arquivo de backup muito grande.");
   let data;try{data=JSON.parse(text)}catch{throw Error("Arquivo JSON inválido.")}
-  if(Array.isArray(data))data={format:"capivarovisk-backup",version:1,profile:{},analyses:data};
+  if(Array.isArray(data))data={format:"capivarovisk-backup",version:1,profile:null,analyses:data};
   if(data?.format!=="capivarovisk-backup"||data.version!==1||!Array.isArray(data.analyses))
     throw Error("Selecione um backup JSON do Capivarovisk.");
-  const profile=normalizeHistoryProfile(data.profile??{});
+  const profile=data.profile==null?null:normalizeHistoryProfile(data.profile);
   // Validar TODOS antes de escrever qualquer dado.
   const analyses=data.analyses.map((row,index)=>{
     try{return historyRecord(row)}catch(error){throw Error("Análise "+(index+1)+" inválida: "+error.message);}
@@ -260,8 +260,9 @@ async function historyImport(text,{restoreProfile=false}={}){
       const result=await historyInsert(tx,record);
       if(result.duplicate)duplicates++;else added++;
     }
-    if(restoreProfile)await historyRequest(tx.objectStore("meta").put(prepared.profile,"profile"));
-    return {added,duplicates,profile:restoreProfile?prepared.profile:null};
+    const restoredProfile=restoreProfile&&prepared.profile!==null?prepared.profile:null;
+    if(restoredProfile)await historyRequest(tx.objectStore("meta").put(restoredProfile,"profile"));
+    return {added,duplicates,profile:restoredProfile};
   });
 }
 function downloadHistoryJSON(value,name){

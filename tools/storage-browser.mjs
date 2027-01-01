@@ -80,6 +80,8 @@ try{
     await api.historySaveProfile({name:"Temporário"});
     const restore=await api.historyImport(JSON.stringify(backup),{restoreProfile:true});
     ok(restore.profile.name==="Nazareno"&&(await api.historyProfile()).name==="Nazareno","restaurar perfil explicitamente");
+    const noProfile=await api.historyImport(JSON.stringify({...backup,profile:null}),{restoreProfile:true});
+    ok(noProfile.profile===null&&(await api.historyProfile()).name==="Nazareno","backup sem perfil nunca apaga perfil atual");
     const imported=await api.historyImport(JSON.stringify({...backup,analyses:[{payload:JSON.stringify({...first,headers:{...first.headers,Site:"https://lichess.org/restored"}})}]}));
     ok(imported.added===1,"restauração de análise ausente");
     const importedRow=(await api.historyList()).find(r=>r.gameKey.includes("https://lichess.org/restored"));
