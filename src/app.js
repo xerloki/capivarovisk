@@ -263,7 +263,7 @@ function Application() {
               marginLeft: "5px",
               opacity: 0.7
             },
-            children: "1.6"
+            children: "1.6.1"
           })]
         })]
       }), G.jsxs("nav", {
@@ -441,9 +441,9 @@ function privacyLabel({
   usePublicBases: bases,
   useCloudEval: cloud
 }) {
-  if (!cloud && !bases) return "Análise local. Ative para consultar posições de abertura e final no Lichess.";
-  if (!cloud) return "Posições de abertura e final serão enviadas ao Lichess.";
-  return (bases ? "Bases e reforço em nuvem ativos. " : "Bases desligadas. Reforço em nuvem ativo. ") + "Posições, inclusive do meio-jogo, podem ser enviadas ao Lichess. Ajuste em Configurações.";
+  if (!cloud && !bases) return "Análise local. Opcional: consultar aberturas e finais.";
+  if (!cloud) return "Envia posições de abertura e final ao Lichess.";
+  return "Nuvem ativa: posições, inclusive do meio-jogo, podem ser enviadas ao Lichess.";
 }
 function Home(A) {
   let [B,g]=DA.useState(()=>A.importPref?.username??""),
@@ -477,7 +477,7 @@ function Home(A) {
     children: [G.jsx("div", {
       className: "pt-2",
       children: G.jsx(pC, {
-        text: "Cole o PGN da sua partida e eu reviso lance a lance: precisão, brilhantes, capivaradas e o porquê de cada erro. A análise roda no seu aparelho."
+        text: "Cole um PGN ou importe uma partida para revisar."
       })
     }), G.jsx("label", {
       htmlFor: "pgn",
@@ -575,7 +575,7 @@ function Home(A) {
       })]
     }), G.jsx("p", {
       className: "mt-1 text-center text-xs text-[var(--dim)]",
-      children: "Exemplo offline: Jogo da Ópera (Morphy, 1858), já analisado — abre na hora, sem rede."
+      children: "Exemplo offline: Jogo da Ópera (1858)."
     }), G.jsxs("section", {
       className: "mt-7 rounded-3xl bg-[#272522] p-4",
       children: [G.jsxs("h2", {
@@ -586,7 +586,7 @@ function Home(A) {
       }), G.jsx("button",{type:"button",className:"mt-2 w-full rounded-xl bg-[#3d3a37] px-3 py-2 font-bold",
         onClick:A.onProfile,children:"Meu perfil e evolução"}), G.jsx("p", {
         className: "mt-1 text-sm text-[var(--dim)]",
-        children: "Só o nome de usuário público — sem senha. A busca é feita direto do seu navegador nas APIs públicas do Chess.com e do Lichess, sem servidor no meio. Se falhar, a tela mostra o que a API respondeu e oferece as últimas partidas guardadas neste aparelho quando houver; colar o PGN acima continua funcionando sem rede. Do Chess.com vêm também as fotos de perfil dos dois jogadores; a API do Lichess não expõe foto, então partidas de lá ficam com a inicial."
+        children: "Use seu nome de usuário público, sem senha."
       }), G.jsx("label", {
         htmlFor: "username",
         className: "mt-3 block text-sm font-bold",

@@ -326,3 +326,26 @@ test('Stockfish real • searchmoves separa cache e confirma duas alternativas',
   assert.deepEqual([...next.lines.map(l=>l.pv[0])].sort(),['d2d4','h2h3']);
   assert.equal(engine.cache.size,2);
 });
+
+test('Revisão compacta • ações uniformes e detalhes técnicos recolhidos',()=>{
+  const {a,render}=fixture(),review=a.demo();
+  const move=review.moves.find(m=>m.category==='mistake');
+  move.comparison={...move.comparison,confirmed:false,method:'unconfirmed'};
+  const nodes=render(a.reviewPage,{review,initialPly:move.ply,guided:true});
+  const actions=nodes.filter(x=>x?.type==='button'&&x.props.className==='cap-review-action');
+  assert.equal(actions.length,2);
+  assert.equal(actions[0].props.children,'Resumo');
+  assert.equal(actions[1].props.children,'Nova partida');
+  assert.equal(actions[1].props['aria-label'],'Analisar outra partida');
+  const details=nodes.find(x=>x?.type==='details'&&x.props.className.includes('cap-review-details'));
+  assert.ok(details);
+  assert.ok(!details.props.open);
+  assert.equal(walk(details).filter(x=>x?.type==='summary').length,1);
+  assert.ok(walk(details).includes('Detalhes da avaliação'));
+  const privateText=walk(details).filter(x=>typeof x==='string').join(' ');
+  assert.match(privateText,/Pontos esperados/);
+  assert.match(privateText,/Faixas de perda/);
+  assert.ok(nodes.includes('Classificação provisória'));
+  const toggles=nodes.filter(x=>x?.type==='input'&&x.props['aria-label']?.startsWith('Mostrar seta'));
+  assert.equal(toggles.length,2);
+});

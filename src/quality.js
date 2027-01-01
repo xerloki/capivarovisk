@@ -62,8 +62,8 @@ function reviewLines(review, move){
   const text=refinementLabel(score.refinement);
   const compared=score.comparison?.lines?.filter(l=>l.pv?.length);
   const source=score.source==="tablebase"?"Base de finais":score.source==="cloud"?"Nuvem":"Stockfish";
-  return N.jsxs("details",{className:"cap-lines",children:[
-    N.jsx("summary",{children:source+" · "+variations.length+(variations.length===1?" linha":" linhas")+
+  return N.jsxs("div",{className:"cap-engine-lines",children:[
+    N.jsx("p",{className:"mt-3 font-bold",children:source+" · "+variations.length+(variations.length===1?" linha":" linhas")+
       (score.depth && score.source!=="tablebase"?" · prof. "+score.depth:"")}),
     ...variations.map((line,index)=>N.jsxs("div",{className:"cap-line",children:[
       N.jsx("b",{children:formatEval(line)}),N.jsx("span",{children:variationSan(move.fenBefore,line.pv,6).join(" ")})
