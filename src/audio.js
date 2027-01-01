@@ -1,5 +1,4 @@
-const defaultSoundPack = "default";
-const requestedNeo = typeof location !== "undefined" && new URLSearchParams(location.search).get("tema")==="neo";
+const defaultSoundPack = "classica";
 const defaultBuffers = new Map();
 let sampleGain = null;
 var Tb = {
@@ -17,7 +16,7 @@ var Tb = {
       gain: 1.05
     }
   },
-  savedSoundPack = requestedNeo ? defaultSoundPack : localStorage.getItem("revisao-sound-pack"),
+  savedSoundPack = localStorage.getItem("revisao-sound-pack"),
   Hn = savedSoundPack === "local" || Object.prototype.hasOwnProperty.call(Tb, savedSoundPack) ? savedSoundPack : defaultSoundPack,
   Xv = localStorage.getItem("revisao-muted") === "1",
   iQ = Number(localStorage.getItem("revisao-volume") ?? "0.9");
@@ -261,7 +260,6 @@ function playSound(A, B) {
   if (!Q) return;
   if (A !== "click") Vb = g;
   const at = Q.currentTime + 0.001;
-  if (!useFile && Hn===defaultSoundPack && playBuffer(defaultBuffers.get(key), at, sampleGain)) return;
   if (useFile && playImported(key, at)) return;
   if (A === "opponent" && useFile && playImported("move", at)) return;
   if (A === "checkmate" && useFile && playImported("check", at)) return;
@@ -279,8 +277,7 @@ function soundForMove(A, opponent = false) {
 function playReviewMove(A, B, opponent = false) {
   if (aa) clearTimeout(aa), aa = null;
   playSound(soundForMove(A, opponent));
-  // Não sobrepor alertas sintetizados aos lances do pacote Default.
-  if (Hn !== defaultSoundPack && (B === "brilliant" || B === "blunder")) {
+  if (B === "brilliant" || B === "blunder") {
     let g = B;
     aa = setTimeout(() => {
       aa = null, playSound(g);
@@ -300,19 +297,6 @@ const soundFiles = {
   correct: ["correct", "Acerto"], decline: ["decline", "Erro"], click: ["click", "Clique"]
 };
 const soundByName = new Map(Object.entries(soundFiles).map(([event,[name]])=>[name+".mp3",event]));
-// Decodifica uma vez, antes da primeira revisão, sem rede e sem tocar áudio.
-async function prepareDefaultSounds(){
-  const Decoder = globalThis.OfflineAudioContext ?? globalThis.webkitOfflineAudioContext;
-  if(!Decoder) return;
-  const decoder = new Decoder(1,1,44100);
-  await Promise.allSettled(Object.entries(defaultMp3).map(async ([name,base64])=>{
-    const key = soundByName.get(name+".mp3");
-    const bytes = Uint8Array.from(atob(base64), ch=>ch.charCodeAt(0));
-    const buffer = await decoder.decodeAudioData(bytes.buffer);
-    if(key && buffer.length)defaultBuffers.set(key,buffer);
-  }));
-}
-prepareDefaultSounds().catch(()=>{}); // Em caso de codec ausente, permanece o som sintetizado.
 const importedBuffers = new Map();
 const originalBytes = new Map();
 function soundKey(file){

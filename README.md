@@ -2,7 +2,7 @@
 
 <img src="og.jpg" alt="Capivarovisk — capivara treinadora de óculos e cachecol verde ao lado de um tabuleiro de xadrez" width="820">
 
-# Capivarovisk 1.6.3
+# Capivarovisk 1.6.4
 
 **Revisão de partidas de xadrez com classificação de lances, precisão e uma treinadora capivara.**
 
@@ -27,6 +27,10 @@ Grátis, sem cadastro e sem instalar nada. A análise roda no seu próprio apare
 - **Perfil e histórico local** com salvamento automático, armazenamento IndexedDB, estatísticas pessoais, backup JSON e exportação do PGN anotado.
 - **Bases públicas do Lichess opcionais** (explorador de aberturas, tablebase de finais e avaliação em nuvem), desligadas por padrão. Para analisar sem enviar posições, mantenha desligados tanto as bases públicas quanto o reforço em nuvem.
 
+
+## Versão 1.6.4 — peças e sons sem material do Chess.com
+
+Blindagem de direitos: as peças Neo e os efeitos Default do Chess.com saíram do site. O padrão agora é Cburnett (Colin M. L. Burnett, sob a licença BSD-3-Clause oferecida pelo autor na Wikimedia Commons), com Chessnut (Alexis Luengas, Apache 2.0) como opção; Merida e Torneio também foram removidas. Todos os sons são sintetizados no navegador. Projeto independente, sem afiliação com o Chess.com.
 
 ## Versão 1.6.3 — ajuste do compartilhamento
 
@@ -106,7 +110,7 @@ A revisão ficou mais perto da experiência do Chess.com: os selos de classifica
 
 ## Versão 1.4.2
 
-O tabuleiro usa as peças Neo e o pacote de sons Default na primeira visita. [Ativar Neo e Default](https://xerloki.github.io/capivarovisk/?tema=neo) troca só as peças e o pacote de sons. O botão **Usar Neo e Default** em Configurações faz a mesma coisa. Ao abrir o site normalmente, as escolhas anteriores continuam salvas.
+O tabuleiro usa as peças Cburnett e o pacote de sons Madeira clássica na primeira visita. Em Configurações, Chessnut é a alternativa de peças e Seca e grave/Torneio são os outros timbres, todos sintetizados no navegador.
 
 As 12 peças PNG e os 12 MP3 estão no HTML e funcionam offline. Na revisão, cada lado tem seu próprio som de lance. Captura, xeque, roque, promoção, lance ilegal e mate usam efeitos específicos. Mate usa o som de fim de partida. Os alertas de classificação não se sobrepõem aos lances desse pacote. Em Configurações é possível ouvir todos os arquivos, inclusive os efeitos de pré-lance, oferta de empate e aviso de dez segundos, que não são eventos da revisão.
 
@@ -213,10 +217,10 @@ A suíte automatizada usa amostras locais das importações. Ela não mede a dis
 ## Créditos e fontes
 
 - Engine: [Stockfish](https://stockfishchess.org/) 19 (lite, WebAssembly), GPLv3.
-- Peças Torneio originais do Capivarovisk, Cburnett de Colin M. L. Burnett (GPLv2+) e Merida conforme os créditos do aplicativo.
+- Peças Cburnett de Colin M. L. Burnett, usadas sob a BSD-3-Clause (ver `licenses/CBUNNETT-BSD-3.txt`), e Chessnut de Alexis Luengas, sob Apache 2.0 (ver `licenses/CHESSNUT-APACHE-2.0.txt`).
 - Aberturas do [Lichess](https://github.com/lichess-org/chess-openings/tree/468fab651fdf9d85683f1536b60a90c069b45c32) sob [CC0](data/CC0.txt). O arquivo `data/eco.tsv` reúne as tabelas de A a E, preservando os nomes e lances originais.
 - Classificação e precisão: modelo próprio de pontos esperados com curvas ajustadas por rating.
-- Peças Neo e efeitos Default do Chess.com, fornecidos para o projeto nos pacotes de imagens e sons de Orivoir. As imagens e os áudios permanecem sujeitos aos direitos dos respectivos titulares.
+- Nenhuma peça, som, marca ou código do Chess.com é usado. Projeto independente, sem afiliação com o Chess.com.
 - Sons sintetizados e mascote originais do Capivarovisk.
 - Capivarovisk é um projeto independente, sem afiliação com Chess.com, Lichess ou Stockfish.
 

@@ -1,7 +1,6 @@
 var bA = I(wB()),
   pieceSets = {
-    neo: neoPieces,
-    torneio: tournamentSet(),
+    chessnut: chessnutPieces,
     cburnett: {
       wk: $b,
       wq: A5,
@@ -15,20 +14,6 @@ var bA = I(wB()),
       bb: w5,
       bn: e5,
       bp: D5
-    },
-    merida: {
-      wk: a5,
-      wq: c5,
-      wr: n5,
-      wb: o5,
-      wn: t5,
-      wp: F5,
-      bk: H5,
-      bq: s5,
-      br: i5,
-      bb: d5,
-      bn: M5,
-      bp: R5
     }
   },
   boardThemes = {
@@ -74,7 +59,7 @@ function ChessBoard(A) {
       badge: C,
       arrows: f = [],
       theme: w = "green",
-      pieceSet: e = "neo",
+      pieceSet: e = "cburnett",
       interactive: D = !1,
       onMove: a,
       hintSquares: c = []
@@ -501,7 +486,7 @@ function LocalPieces({selected,select}){
       setStatus("Conjunto removido.");
     } catch {setStatus("Conjunto removido desta sessão. Não foi possível verificar o armazenamento.")}
     pieceSets.local=pieceSets.cburnett;
-    if(selected==="local")select("neo");
+    if(selected==="local")select("cburnett");
     setBusy(false);
   }
   return G.jsxs("details",{className:"cap-local",open:selected==="local"||!!status||undefined,children:[

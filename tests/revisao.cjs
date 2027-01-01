@@ -153,7 +153,7 @@ test('Limites e precisão • lances forçados não aumentam a média',()=>{
   assert.equal(app.readUciLine('info depth 15 multipv 1 score cp 94 pv d7d5',false).cp,-94);
 });
 test('Tabuleiro • arraste legal e ilegal nas duas orientações',()=>{
-  const pieces=Object.values(app.tournamentSet());
+  const pieces=Object.values(app.chessnutPieces);
   assert.equal(new Set(pieces).size,12);
   for(const orientation of ['w','b']){
     const {a,render}=fixture();
@@ -172,17 +172,18 @@ test('Tabuleiro • arraste legal e ilegal nas duas orientações',()=>{
   }
 });
 
-test('Preferências • Neo e Default na primeira visita e respeito a escolhas salvas',()=>{
+test('Preferências • Cburnett e Madeira clássica na primeira visita e respeito a escolhas salvas',()=>{
   const prefs=(pieceSet,pieceThemeVersion)=>load({
     'revisao-settings':JSON.stringify({pieceSet,pieceThemeVersion})
   }).settings();
-  assert.equal(app.settings().pieceSet,'neo');
-  assert.equal(app.sound(),'default');
+  assert.equal(app.settings().pieceSet,'cburnett');
+  assert.equal(app.sound(),'classica');
   assert.equal(prefs('cburnett').pieceSet,'cburnett');
-  assert.equal(prefs('merida',14).pieceSet,'merida');
+  assert.equal(prefs('chessnut',14).pieceSet,'chessnut');
+  assert.equal(prefs('neo',14).pieceSet,'cburnett');
+  assert.equal(prefs('merida',14).pieceSet,'cburnett');
   const migrated=prefs('torneio',14);
-  assert.equal(migrated.pieceSet,'neo');
-  assert.equal(prefs('torneio',migrated.pieceThemeVersion).pieceSet,'torneio');
+  assert.equal(migrated.pieceSet,'cburnett');
 });
 
 test('Preferências • restaurar só as peças e o som, mantendo volume e mudo',()=>{
@@ -190,10 +191,10 @@ test('Preferências • restaurar só as peças e o som, mantendo volume e mudo'
   const api=load(storage);
   assert.equal(api.sound(),'seca');
   api.setHooks({useState:value=>[value,()=>{}]});
-  let settings={...api.settings(),pieceSet:'merida',boardTheme:'blue',defaultRating:1900};
+  let settings={...api.settings(),pieceSet:'chessnut',boardTheme:'blue',defaultRating:1900};
   const before={...settings};
   const view=api.settingsView({settings,setSettings:value=>{settings=value}});
-  const button=view.props.children.find(item=>item.props.children==='Restaurar peças e sons da 1.1');
+  const button=view.props.children.find(item=>item.props.children==='Restaurar peças e sons padrão');
   button.props.onClick();
   assert.deepEqual({...settings},{...before,pieceSet:'cburnett'});
   assert.equal(api.sound(),'classica');
@@ -225,24 +226,11 @@ test('Peças locais • exigir 12 PNG distintos antes de trocar o conjunto',()=>
   assert.throws(()=>app.matchPieceFiles([{name:'wk.png',size:1048577}]),/tamanho/);
 });
 
-test('Neo e Default • 12 peças PNG, 12 MP3 e seleção pelo link',()=>{
-  assert.equal(Object.keys(app.neoPieces).length,12);
+test('Chessnut • 12 peças SVG embutidas',()=>{
+  assert.equal(Object.keys(app.chessnutPieces).length,12);
   for(const side of ['w','b'])for(const type of 'kqrbnp'){
-    const src=app.neoPieces[side+type];
-    assert.match(src,/^data:image\/png;base64,/);
-    const png=Buffer.from(src.split(',')[1],'base64');
-    assert.equal(png.readUInt32BE(16),150);
-    assert.equal(png.readUInt32BE(20),150);
+    assert.match(app.chessnutPieces[side+type],/^data:image\/svg\+xml;base64,/);
   }
-  const events=Object.keys(app.defaultMp3).map(name=>app.soundKey({name:name+'.mp3',size:3000}));
-  assert.deepEqual(events.sort(),['start','end','move','opponent','capture','check','castle','promote','illegal','drawOffer','premove','tenSeconds'].sort());
-  assert.notEqual(app.defaultMp3['move-self'],app.defaultMp3['move-opponent']);
-  const storage={'revisao-settings':JSON.stringify({pieceSet:'merida',boardTheme:'blue'}),'revisao-sound-pack':'seca'};
-  const api=load(storage,'?tema=neo');
-  assert.equal(api.settings().pieceSet,'neo');
-  assert.equal(api.settings().boardTheme,'blue');
-  assert.equal(api.sound(),'default');
-  assert.equal(load(storage).sound(),'seca');
 });
 
 test('Navegação • voltar do resumo não restaura uma análise encerrada',()=>{
