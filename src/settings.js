@@ -1,4 +1,4 @@
-var BC = ["brilliant", "great", "tricky", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder"],
+var BC = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder"],
   gC = "Capivarovisk",
   categories = {
     brilliant: {
@@ -10,11 +10,6 @@ var BC = ["brilliant", "great", "tricky", "best", "excellent", "good", "book", "
       label: "Excelente",
       symbol: "!",
       color: "#749bbf"
-    },
-    tricky: {
-      label: "Traiçoeiro",
-      symbol: "!?",
-      color: "#9b6dd6"
     },
     best: {
       label: "Melhor",
@@ -77,3 +72,6 @@ var BC = ["brilliant", "great", "tricky", "best", "excellent", "good", "book", "
       hint: "~2,2 s por posição"
     }
   };
+
+// Análises salvas antes da 1.6.6 podem trazer a categoria removida; exibem como Bom.
+categories.tricky = categories.good;

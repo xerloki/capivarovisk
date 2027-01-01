@@ -237,7 +237,7 @@ function buildReview(A, B, g, Q, C, f, w = {}) {
       w: estimatePerformance(h("w"), d === "1-0" ? 1 : d === "0-1" ? 0 : 0.5, a),
       b: estimatePerformance(h("b"), d === "0-1" ? 1 : d === "1-0" ? 0 : 0.5, D)
     },
-    r = i.filter(M => ["brilliant", "great", "tricky", "miss", "blunder", "mistake"].includes(M.category) || M.san.includes("#")).map(M => M.ply),
+    r = i.filter(M => ["brilliant", "great", "miss", "blunder", "mistake"].includes(M.category) || M.san.includes("#")).map(M => M.ply),
     J = {
       headers: e,
       white: e.White ?? "Brancas",
@@ -477,16 +477,6 @@ function classifyMove(A) {
     category: "great",
     rule: a ? `Melhor lance e praticamente o único que segura: a 2ª opção fica em ${formatPoints(f)} pontos esperados (diferença de ${formatPoints(A.secondGap)}).` : `Melhor lance que muda o resultado esperado: alternativas em ${formatPoints(f)}, este lance leva a ${formatPoints(A.epAfter)}.`
   };
-  if (A.confirmed && !A.isEngineBest && A.loss > 0.03 && A.loss <= 0.1 && A.ply >= 3 && !A.isRecapture && !A.retreat && A.epAfter >= 0.25 && A.epAfter <= 0.82) {
-    let n = A.threats.filter(h => ["sacrifice", "fork", "double-attack", "mate-threat", "discovered-attack", "discovered-check"].includes(h)),
-      t = n.some(h => A.bestThreats.includes(h)),
-      s = C <= 1200 ? 0.06 : C <= 2000 ? 0.08 : 0.1,
-      i = A.replyGap >= s || n.includes("mate-threat") && A.mateReplyShare >= 0.35;
-    if (n.length > 0 && !t && i) return {
-      category: "tricky",
-      rule: `Lance ${B === "good" ? "Bom" : "Imprecisão"} (perda ${formatPoints(A.loss)}) mas com ameaça concreta (${n.join(", ")}) e respostas difíceis: a 2ª melhor resposta do adversário perde ${formatPoints(A.replyGap)} a mais.`
-    };
-  }
   if (A.afterMateIn1Against && !A.isEngineBest) {
     if (A.bestMateAgainst) return {
       category: "mistake",

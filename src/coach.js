@@ -27,8 +27,6 @@ function moveComment(A, B, g) {
       return og([`${Q} é brilhante!! Sacrifício de verdade: a peça pode ser capturada, mas a compensação é maior que o material.`, `Brilhante! ${Q} oferece material com compensação suficiente.`, `${Q}!! Sacrifício correto, confirmado pela análise.`], f) + w;
     case "great":
       return og([`${Q} é excelente! Era praticamente o único lance que mantinha a posição de pé — os outros desabavam.`, `Excelente. ${Q} muda o rumo da partida; era o lance crítico da posição.`, `${Q}! Encontrar esse lance não era nada óbvio, e ele salva (ou vira) o jogo.`], f) + w;
-    case "tricky":
-      return og([`${Q} é traiçoeiro!? Não é a primeira escolha da engine, mas cria um problema prático enorme: quase toda resposta natural perde.`, `Traiçoeiro! ${Q} arma uma armadilha — só respostas muito precisas seguram a posição.`, `${Q}!? Lance especulativo e venenoso: a engine não refuta de imediato e o adversário precisa andar na corda bamba.`], f) + w;
     case "best":
       if (A.forced) return `${Q} era forçado — não havia alternativa real.`;
       return og([`${Q} é o melhor lance da posição. Preciso.`, `Melhor lance: ${Q}. A engine assina embaixo.`, `${Q} — exatamente o que a posição pedia.`], f) + w;

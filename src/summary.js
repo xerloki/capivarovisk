@@ -58,7 +58,7 @@ function EvalChart({
       strokeWidth: 3,
       opacity: 0.9
     }), A.moves.map(s => {
-      if (!["brilliant", "great", "tricky", "mistake", "miss", "blunder", "inaccuracy"].includes(s.category) && !s.san.includes("#")) return null;
+      if (!["brilliant", "great", "mistake", "miss", "blunder", "inaccuracy"].includes(s.category) && !s.san.includes("#")) return null;
       let i = C[s.ply + 1] ?? 50;
       return Ug.jsxs("g", {
         className: "cursor-pointer",

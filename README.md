@@ -2,7 +2,7 @@
 
 <img src="og.jpg" alt="Capivarovisk — capivara treinadora de óculos e cachecol verde ao lado de um tabuleiro de xadrez" width="820">
 
-# Capivarovisk 1.6.5
+# Capivarovisk 1.6.6
 
 **Revisão de partidas de xadrez com classificação de lances, precisão e uma treinadora capivara.**
 
@@ -18,7 +18,7 @@ Grátis, sem cadastro e sem instalar nada. A análise roda no seu próprio apare
 
 - **Importa suas partidas recentes** do **Chess.com** e do **Lichess** só pelo nome de usuário público — sem senha. Do Chess.com vêm também as fotos de perfil dos dois jogadores.
 - **Analisa com Stockfish 19** embutido, direto no navegador, em três modos: Rápida, Equilibrada e Profunda.
-- **Classifica cada lance** nas 11 categorias que você já conhece: Brilhante `!!`, Excelente `!`, Traiçoeiro `!?`, Melhor ★, Ótimo, Bom, Livro, Imprecisão `?!`, Erro `?`, Chance Perdida e Capivarada `??`.
+- **Classifica cada lance** nas 10 categorias: Brilhante `!!`, Excelente `!`, Melhor ★, Ótimo, Bom, Livro, Imprecisão `?!`, Erro `?`, Chance Perdida e Capivarada `??`.
 - **Mostra a conta**: pontos esperados antes e depois, perda do lance, faixa da categoria e o lance da máquina — nada de caixa-preta.
 - **Resumo da partida** com precisão dos dois jogadores, rating estimado, gráfico de avaliação clicável, estatísticas avançadas e os comentários da treinadora capivara.
 - **Revisão guiada lance a lance**, com tabuleiro grande e fixo, barra de avaliação, seta do lance da máquina, sons de madeira, tela cheia e lista de lances clicável.
@@ -27,6 +27,10 @@ Grátis, sem cadastro e sem instalar nada. A análise roda no seu próprio apare
 - **Perfil e histórico local** com salvamento automático, armazenamento IndexedDB, estatísticas pessoais, backup JSON e exportação do PGN anotado.
 - **Bases públicas do Lichess opcionais** (explorador de aberturas, tablebase de finais e avaliação em nuvem), desligadas por padrão. Para analisar sem enviar posições, mantenha desligados tanto as bases públicas quanto o reforço em nuvem.
 
+
+## Versão 1.6.6 — sem Traiçoeiro
+
+A classificação Traiçoeiro foi removida a pedido do Nazareno: são 10 categorias. Lances que antes caíam nela agora são Bom ou Imprecisão pela perda de pontos esperados, e análises salvas antigas exibem esses lances como Bom.
 
 ## Versão 1.6.5 — pacote de sons Madeira oca
 

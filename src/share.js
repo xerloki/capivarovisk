@@ -47,7 +47,6 @@ function Ln(A, B, g, Q, C) {
   let e = {
     brilliant: "!!",
     great: "!",
-    tricky: "!?",
     inaccuracy: "?!",
     mistake: "?",
     blunder: "??"

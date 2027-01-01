@@ -97,7 +97,7 @@ function ReviewPage({
       if (r || F || !L) return [];
       let P = [];
       if (threatOn) P.push(...threatArrows(L));
-      if (y && L.bestUci && L.bestUci !== L.uci && ["inaccuracy", "mistake", "miss", "blunder", "good", "tricky"].includes(L.category)) P.push({
+      if (y && L.bestUci && L.bestUci !== L.uci && ["inaccuracy", "mistake", "miss", "blunder", "good"].includes(L.category)) P.push({
         from: L.bestUci.slice(0, 2),
         to: L.bestUci.slice(2, 4),
         color: "#f5a623",

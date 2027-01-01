@@ -257,7 +257,7 @@ function Application() {
               marginLeft: "5px",
               opacity: 0.7
             },
-            children: "1.6.5"
+            children: "1.6.6"
           })]
         })]
       }), G.jsxs("nav", {
@@ -979,8 +979,8 @@ function Credits() {
         link: ["Help Center do Chess.com — como os lances são classificados", "https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc"]
       }, {
         title: "Lances especiais",
-        body: "Brilhante !!: melhor/quase melhor confirmado, com sacrifício real de peça (troca estática baseada em capturas legais), sem já estar completamente ganho sem ele e sem ficar pior depois; recaptura, promoção e saída de xeque não contam. Excelente !: melhor lance e crítico — única opção que segura ou muda o resultado esperado. Traiçoeiro !?: somente lance Bom ou Imprecisão com ameaça concreta (sacrifício, garfo, ameaça de mate, ataque descoberto) difícil de responder; recuos e recapturas simples não contam. Chance Perdida ✕: oportunidade concreta de obter vantagem decisiva que não foi aproveitada, quando a comparação na mesma raiz sustenta a perda; não é atribuída apenas porque o adversário errou. Xeque-mate entregue: perda 0,00 sempre — Excelente (!) se é o único mate e as alternativas não ganham, Melhor (★) se havia outros mates ou a posição já estava ganha; a barra fica toda da cor de quem deu mate, com “#”. Permitir mate em 1 é Capivarada (Erro se já estava perdido de mate). Afogamento/material insuficiente é empate de verdade (0,0), e afogar posição ganha é punido pela perda de pontos esperados. Livro: teoria do explorador/base ECO, só no prefixo da abertura. Cada lance mostra a conta no painel da revisão.",
-        link: ["Guia das 11 classificações, incluindo o Traiçoeiro", "https://chessdock.com/learn/chess-com-move-classifications"]
+        body: "Brilhante !!: melhor/quase melhor confirmado, com sacrifício real de peça (troca estática baseada em capturas legais), sem já estar completamente ganho sem ele e sem ficar pior depois; recaptura, promoção e saída de xeque não contam. Excelente !: melhor lance e crítico — única opção que segura ou muda o resultado esperado.",
+        link: ["Guia das classificações de lance", "https://chessdock.com/learn/chess-com-move-classifications"]
       }, {
         title: "Precisão",
         body: "Calculamos a precisão de cada decisão com a mesma perda de pontos esperados da classificação, usando uma curva própria, ainda não calibrada com partidas reais. A média exclui lances em que só havia uma jogada legal. A estimativa de desempenho usa a precisão, o resultado e o rating do adversário, quando disponível. É uma estimativa heurística, não um Elo calibrado nem uma medida do seu nível real.",
@@ -1005,7 +1005,7 @@ function Credits() {
         body: "APIs públicas do Chess.com e do Lichess, só com nome de usuário público, sem senha — e direto do seu navegador, sem servidor no meio: Chess.com pela lista de arquivos mensais (games/archives) e o mês mais recente; Lichess pelas partidas recentes em NDJSON (pgnInJson). As duas APIs liberam a leitura por qualquer site (CORS aberto), que é o que permite a importação funcionar direto aqui. Se a consulta falhar, a tela mostra o que a API respondeu (404 usuário não encontrado, 403 barrado, 429 limite de consultas) e oferece as últimas partidas guardadas neste aparelho, com a data. Ao importar do Chess.com, a foto pública de perfil dos dois jogadores é buscada direto do navegador e aparece no resumo, na revisão e no cartão de lance brilhante/excelente, com cache local de uma semana; sem foto ou sem rede, fica a inicial do nome. Em PGN colado, nada é buscado sozinho — as fotos só vêm se você tocar em “Buscar fotos de perfil no Chess.com” no resumo. A API pública do Lichess não expõe foto de perfil, então partidas de lá ficam com a inicial."
       }, {
         title: "Símbolos e cartão de compartilhamento",
-        body: "Os selos das 11 categorias são desenhos vetoriais próprios, nas cores das classificações do Chess.com (mão de “legal” branca no Ótimo, livro branco no Livro, estrela no Melhor) — nenhum emoji do sistema, então aparecem iguais em qualquer aparelho. O cartão de lance brilhante/excelente é gerado no seu aparelho (canvas, PNG 1200×630) com o tabuleiro da posição e “Capivarovisk” no rodapé; compartilhar usa a folha do sistema quando disponível, com baixar/copiar como alternativas. Nada é enviado a servidor nenhum."
+        body: "Os selos das 10 categorias são desenhos vetoriais próprios, nas cores das classificações do Chess.com (mão de “legal” branca no Ótimo, livro branco no Livro, estrela no Melhor) — nenhum emoji do sistema, então aparecem iguais em qualquer aparelho. O cartão de lance brilhante/excelente é gerado no seu aparelho (canvas, PNG 1200×630) com o tabuleiro da posição e “Capivarovisk” no rodapé; compartilhar usa a folha do sistema quando disponível, com baixar/copiar como alternativas. Nada é enviado a servidor nenhum."
       }, {
         title: "Privacidade",
         body: "Esta página não tem servidor: é um único arquivo HTML e tudo roda no seu aparelho. Análise 100% local por padrão — colar o PGN e analisar não sai do aparelho. Rede só no que você pede, direto do seu navegador: importar partidas, buscar fotos de perfil e, com “bases públicas” ligado, consultar posições de abertura/final (FEN) no Lichess. O reforço em nuvem é independente e também pode enviar posições de meio-jogo ao Lichess quando ativado. Perfil e histórico ficam em IndexedDB neste navegador, com salvamento automático opcional. Não há login nem sincronização em nuvem. É possível exportar um backup JSON com as avaliações completas e apagar análises individualmente."
