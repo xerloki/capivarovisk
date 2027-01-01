@@ -99,7 +99,7 @@ function ProfileView({onHistory,onImportGames}){
         field("name","Nome","text","Seu nome"),field("rating","Rating informado","number","Opcional"),
         field("chesscom","Usuário Chess.com","text","Nome público"),field("lichess","Usuário Lichess","text","Nome público")
       ]}),
-      PF.jsx("p",{className:"text-xs text-[var(--dim)]",children:"Os nomes públicos identificam seu lado nas partidas. Não são contas autenticadas. O rating informado é apenas do perfil; o rating usado na análise continua nas configurações."}),
+      PF.jsx("p",{className:"text-xs text-[var(--dim)]",children:"Os nomes identificam suas partidas. Rating da análise: Configurações."}),
       PF.jsx("button",{type:"button",className:"rounded-xl bg-[var(--accent)] px-4 py-3 font-bold disabled:opacity-50",disabled:busy||stored.isPending||!!stored.error,onClick:save,children:busy?"Aguarde…":"Salvar perfil"}),
       (current.chesscom||current.lichess)&&PF.jsxs("div",{className:"cap-profile-actions",children:[
         current.chesscom&&PF.jsx("button",{type:"button",className:profileButton,onClick:()=>onImportGames("chesscom",current.chesscom),children:"Importar do Chess.com"}),
@@ -111,7 +111,7 @@ function ProfileView({onHistory,onImportGames}){
       PF.jsx("h3",{className:"text-lg font-black",children:"Minha evolução"}),
       history.isPending?PF.jsx("p",{children:"Carregando histórico…"}):history.error?PF.jsx("p",{role:"alert",className:"text-red-300",children:"Não foi possível carregar as estatísticas."}):PF.jsxs(PF.Fragment,{children:[
         PF.jsx("p",{className:"text-sm text-[var(--dim)]",children:stats.saved+" análises salvas · "+stats.matched+" partidas únicas identificadas como suas."}),
-        stats.matched===0?PF.jsx("p",{className:"text-sm",children:"Salve seus nomes públicos e analise suas partidas. As estatísticas contam apenas seu lado, não os lances do adversário."}):PF.jsxs(PF.Fragment,{children:[
+        stats.matched===0?PF.jsx("p",{className:"text-sm",children:"Salve seus usuários e analise partidas para acompanhar sua evolução."}):PF.jsxs(PF.Fragment,{children:[
           PF.jsx("div",{className:"cap-profile-metrics",children:metrics.map(([label,value])=>PF.jsxs("div",{children:[PF.jsx("span",{children:label}),PF.jsx("strong",{children:value})]},label))}),
           stats.opening&&PF.jsxs("p",{className:"text-sm",children:[PF.jsx("strong",{children:"Abertura mais jogada: "}),stats.opening[0]," · ",stats.opening[1]," partidas"]}),
           stats.weakness&&PF.jsxs("p",{className:"text-sm",children:[PF.jsx("strong",{children:"Maior proporção de erros graves: "}),kv[stats.weakness[0]]??stats.weakness[0]," · ",stats.weakness[1].errors," de ",stats.weakness[1].moves," decisões."]}),
@@ -121,13 +121,13 @@ function ProfileView({onHistory,onImportGames}){
               PF.jsxs("div",{className:"cap-profile-trend-label",children:[PF.jsx("span",{title:item.title,children:item.date.split("-").reverse().join("/")+" · "+item.title}),PF.jsx("strong",{children:percent(item.accuracy)})]}),
               PF.jsx("div",{className:"cap-profile-track",children:PF.jsx("div",{style:{width:Math.max(0,Math.min(100,item.accuracy??0))+"%"}})})
             ]},item.id))}),
-          PF.jsx("p",{className:"text-xs text-[var(--dim)]",children:"Média por partida, usando a análise mais recente de cada jogo. Revisões de versões diferentes podem empregar metodologias diferentes."})
+          PF.jsx("p",{className:"text-xs text-[var(--dim)]",children:"Apenas seus lances e a última análise de cada partida. O método pode variar por versão."})
         ]})
       ]})
     ]}),
     PF.jsxs("section",{className:"cap-profile-card",children:[
       PF.jsx("h3",{className:"text-lg font-black",children:"Backup e restauração"}),
-      PF.jsx("p",{className:"text-sm text-[var(--dim)]",children:"O navegador pode perder dados ao limpar o armazenamento ou trocar de aparelho. Exporte o perfil, a foto e as avaliações completas para um arquivo JSON. O backup não inclui temas, sons ou cache da engine."}),
+      PF.jsx("p",{className:"text-sm text-[var(--dim)]",children:"Perfil, foto e análises ficam neste navegador. Guarde o backup antes de limpar dados ou trocar de aparelho. Não inclui temas, sons ou cache."}),
       migration.data?.migrated>0&&PF.jsx("p",{className:"text-sm text-green-300",children:migration.data.migrated+" análises antigas migradas para o novo histórico."}),
       migration.data?.skipped>0&&PF.jsx("p",{role:"alert",className:"text-amber-200",children:migration.data.skipped+" registros antigos não puderam ser convertidos. Baixe a cópia original para preservá-los."}),
       PF.jsxs("div",{className:"cap-profile-actions",children:[
@@ -140,7 +140,7 @@ function ProfileView({onHistory,onImportGames}){
       backup&&PF.jsxs("div",{className:"cap-profile-import",children:[
         PF.jsx("p",{className:"text-sm font-bold",children:backup.name}),
         PF.jsxs("label",{className:"flex items-center gap-2 text-sm",children:[PF.jsx("input",{type:"checkbox",checked:restore,onChange:e=>setRestore(e.target.checked)})," Restaurar também o perfil do arquivo"]}),
-        PF.jsx("p",{className:"text-xs text-[var(--dim)]",children:"O conteúdo será mesclado. Avaliações iguais não serão duplicadas; nenhuma análise atual será substituída."}),
+        PF.jsx("p",{className:"text-xs text-[var(--dim)]",children:"Mescla o histórico sem duplicar nem substituir análises."}),
         PF.jsx("button",{type:"button",className:profileButton,disabled:busy,onClick:importBackup,children:"Importar e mesclar"})
       ]}),
       PF.jsx("button",{type:"button",className:profileButton,disabled:busy,onClick:requestPersistence,children:"Solicitar armazenamento persistente"}),

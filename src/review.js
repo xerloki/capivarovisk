@@ -251,19 +251,22 @@ function ReviewPage({
     className: "mx-auto w-full max-w-5xl px-3 pb-10 lg:grid lg:grid-cols-[minmax(0,560px)_1fr] lg:gap-6",
     children: [N.jsxs("div", {
       children: [N.jsxs("div", {
-        className: "flex items-center justify-between py-2",
+        className: "cap-review-toolbar justify-between",
         children: [N.jsx("button", {
           type: "button",
           onClick: w,
-          className: "rounded-full bg-[#3d3a37] px-4 py-2 font-bold",
-          children: "← Resumo"
+          className: "cap-review-action",
+          children: "Resumo"
         }), N.jsx("button", {
           type: "button",
           onClick: onNewGame,
-          className: "rounded-full bg-[var(--accent)] px-4 py-2 font-bold text-white",
-          children: "Analisar outra partida"
+          className: "cap-review-action",
+          "aria-label": "Analisar outra partida",
+          title: "Analisar outra partida",
+          children: "Nova partida"
         }), N.jsxs("span", {
-          className: "max-w-[45%] truncate text-sm text-[var(--dim)]",
+          className: "cap-review-opening truncate text-[var(--dim)]",
+          title: [A.openingEco, A.openingName].filter(Boolean).join(" "),
           children: [A.openingEco, " ", A.openingName]
         }), N.jsx("button", {
           type: "button",
@@ -272,7 +275,7 @@ function ReviewPage({
             let P = !t;
             dn(P), s(P);
           },
-          className: "flex h-10 w-10 items-center justify-center rounded-full bg-[#3d3a37]",
+          className: "cap-review-sound",
           children: t ? N.jsx(vC, {
             size: 20
           }) : N.jsx(JC, {
@@ -489,7 +492,7 @@ function ReviewPage({
           children: "Encontre o melhor lance"
         }), N.jsx("p", {
           className: "mt-2 text-sm",
-          children: "Toque na peça e depois na casa de destino. A avaliação e a resposta ficam ocultas durante o exercício."
+          children: "Toque na peça e na casa de destino."
         })]
       }) : [N.jsx(EvalChart, {
         review: A,
@@ -523,60 +526,67 @@ function ReviewPage({
           children: [N.jsx(FQ, {
             size: 20
           }), " Compartilhar ", L.category === "great" ? "lance excelente" : "lance brilhante"]
-        }), N.jsxs("label", {
-          className: "mt-3 flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-[#21201d] px-3 py-2.5",
-          children: [N.jsx("span", {
-            className: "font-semibold",
-            children: "Seta do lance da máquina"
-          }), N.jsx("input", {
-            type: "checkbox",
-            checked: y,
-            onChange: P => v(P.target.checked),
-            "aria-label": "Mostrar seta do lance da máquina",
-            className: "h-6 w-6 shrink-0 accent-green-500"
-          })]
-        }), N.jsxs("label", {
-          className: "mt-2 flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-[#21201d] px-3 py-2.5",
-          children: [N.jsx("span", {
-            className: "font-semibold",
-            children: "Seta de ameaça"
-          }), N.jsx("input", {
-            type: "checkbox",
-            checked: threatOn,
-            onChange: P => setThreatOn(P.target.checked),
-            "aria-label": "Mostrar seta de ameaça",
-            className: "h-6 w-6 shrink-0 accent-red-500"
+        }), N.jsxs("div", {
+          className: "cap-review-toggles",
+          children: [N.jsxs("label", {
+            children: [N.jsx("span", {children: "Seta da máquina"}), N.jsx("input", {
+              type: "checkbox",
+              checked: y,
+              onChange: P => v(P.target.checked),
+              "aria-label": "Mostrar seta do lance da máquina",
+              className: "h-5 w-5 shrink-0 accent-green-500"
+            })]
+          }), N.jsxs("label", {
+            children: [N.jsx("span", {children: "Ameaças"}), N.jsx("input", {
+              type: "checkbox",
+              checked: threatOn,
+              onChange: P => setThreatOn(P.target.checked),
+              "aria-label": "Mostrar seta de ameaça",
+              className: "h-5 w-5 shrink-0 accent-red-500"
+            })]
           })]
         }), L.bestSanPt && L.bestUci !== L.uci && N.jsxs("p", {
-          className: "mt-2 text-[15px]",
-          children: [N.jsxs("span", {
-            className: "font-black text-green-400",
-            children: ["Lance da máquina: ", L.bestSanPt]
-          }), L.bestPvSanPt.length > 1 && N.jsxs("span", {
-            className: "text-[var(--dim)]",
-            children: [" · linha da engine: ", L.bestPvSanPt.join(" ")]
-          })]
-        }), reviewLines(A,L),
-        L.comparison && !L.comparison.confirmed && N.jsx("p",{className:"cap-note",children:"Classificação provisória: as duas alternativas ainda não foram comparadas na mesma busca."}),
-        A.evals[L.ply]?.refinement?.changed && N.jsx("p",{className:"cap-note",children:"A primeira escolha mudou na reanálise. Confira as variantes."}),
-        L.forced && N.jsx("p", {
-          className: "mt-1 text-sm text-[var(--dim)]",
-          children: "Lance forçado — era a única opção."
-        }), L.epBefore !== void 0 && FA !== void 0 && _B !== void 0 && N.jsxs("div", {
-          className: "mt-3 rounded-xl bg-[#21201d] p-3 text-sm",
-          children: [N.jsxs("p", {
-            className: "font-bold",
-            children: ["Pontos esperados: ", Wv(L.epBefore), " → ", Wv(FA), N.jsxs("span", {
-              className: "text-[var(--dim)]",
-              children: [" · perda de ", Wv(_B)]
-            })]
-          }), N.jsxs("p", {
-            className: "mt-1 text-[var(--dim)]",
-            children: ["Faixas de perda: Ótimo até 0,03 · Bom até 0,05 · Imprecisão até 0,10 · Erro até 0,20 · Capivarada acima", L.ratingUsed ? ` · curva do rating ${L.ratingUsed}` : ""]
-          }), L.rule && N.jsx("p", {
-            className: "mt-1",
-            children: L.rule
-          })]
+          className: "mt-2 text-[15px] font-black text-green-400",
+          children: ["Lance da máquina: ", L.bestSanPt]
+        }), L.comparison && !L.comparison.confirmed && N.jsx("p", {
+          className: "mt-1 text-xs text-amber-200",
+          children: "Classificação provisória"
+        }), L.forced && N.jsx("p", {
+          className: "mt-1 text-xs text-[var(--dim)]",
+          children: "Lance forçado"
+        }), N.jsxs("details", {
+          className: "cap-lines cap-review-details",
+          key: L.ply,
+          children: [N.jsx("summary", {children: "Detalhes da avaliação"}),
+            L.bestPvSanPt?.length > 1 && N.jsxs("p", {
+              className: "cap-note",
+              children: ["Linha da engine: ", L.bestPvSanPt.join(" ")]
+            }), reviewLines(A,L),
+            L.comparison && !L.comparison.confirmed && N.jsx("p", {
+              className: "cap-note",
+              children: "Classificação provisória: as duas alternativas ainda não foram comparadas na mesma busca."
+            }),
+            A.evals[L.ply]?.refinement?.changed && N.jsx("p", {
+              className: "cap-note",
+              children: "A primeira escolha mudou na reanálise. Confira as variantes."
+            }),
+            L.epBefore !== void 0 && FA !== void 0 && _B !== void 0 && N.jsxs("div", {
+              className: "mt-3 text-sm",
+              children: [N.jsxs("p", {
+                className: "font-bold",
+                children: ["Pontos esperados: ", Wv(L.epBefore), " → ", Wv(FA), N.jsxs("span", {
+                  className: "text-[var(--dim)]",
+                  children: [" · perda de ", Wv(_B)]
+                })]
+              }), N.jsxs("p", {
+                className: "cap-note",
+                children: ["Faixas de perda: Ótimo até 0,03 · Bom até 0,05 · Imprecisão até 0,10 · Erro até 0,20 · Capivarada acima", L.ratingUsed ? ` · curva do rating ${L.ratingUsed}` : ""]
+              }), L.rule && N.jsx("p", {
+                className: "cap-note",
+                children: L.rule
+              })]
+            })
+          ]
         })]
       }), N.jsx("div", {
         ref: qB,
