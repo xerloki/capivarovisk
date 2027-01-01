@@ -44,6 +44,8 @@ function load(storage = {},search = "",file = join(__dirname,"..","index.html"))
     rememberScreen,matchPieceFiles,soundKey,soundForMove,neoPieces,defaultMp3,settings:uj,sound:Ob,settingsView:SettingsView,setHooks:hooks=>{DA=hooks},
     openingData,preferEvaluation,equivalentMove,decisionAccuracy,readUciLine,lossCategory,classifyMove,tournamentSet,rankCriticalPositions,
     expectedPoints,accuracyByLoss,buildReview,moveMotifs,terminalEvaluation,
+    historyGameKey,historySignature,historyRecord,readHistoryReview,normalizeHistoryProfile,
+    historyPlayerStats,historyPlayerSide,prepareHistoryBackup,historyLegacyRows,
     rootComparison:typeof rootComparison==="function"?rootComparison:null,
     rankVerificationMoves:typeof rankVerificationMoves==="function"?rankVerificationMoves:null,
     verificationPriority:typeof verificationPriority==="function"?verificationPriority:null,
