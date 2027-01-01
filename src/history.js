@@ -193,11 +193,14 @@ async function historyGet(id){
   return historyTransaction(db,["payloads"],"readonly",async tx=>
     (await historyRequest(tx.objectStore("payloads").get(id)))?.payload??null);
 }
-async function historyFind(pgn,mode){
+function historyReusable(rows,mode,methodology){
+  return rows.filter(row=>(!mode||row.mode===mode)&&(!methodology||row.methodology===methodology)).sort(historyNewest)[0]??null;
+}
+async function historyFind(pgn,mode,methodology){
   const key=historyGameKey(parseGame(pgn)),db=await historyDB();
   return historyTransaction(db,["analyses"],"readonly",async tx=>{
     const rows=await historyRequest(tx.objectStore("analyses").index("gameKey").getAll(key));
-    return rows.filter(row=>!mode||row.mode===mode).sort(historyNewest)[0]??null;
+    return historyReusable(rows,mode,methodology);
   });
 }
 async function historyDelete(id){

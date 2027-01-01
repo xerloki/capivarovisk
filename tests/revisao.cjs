@@ -142,7 +142,7 @@ test('Reanálise • preserva resultados profundos e detecta troca de primeira e
 });
 test('Classificação • evita premiar um sacrifício instável',()=>{
   const move={loss:0,epBest:.78,epAfter:.78,epSecond:.56,rating:1500,ply:12,
-    piece:'n',gross:3,see:-2,legalCount:26,isEngineBest:true};
+    piece:'n',gross:3,see:-2,legalCount:26,isEngineBest:true,brilliantEvidence:{sound:true,loss:0}};
   assert.equal(app.classifyMove({...move,consistent:true}).category,'brilliant');
   assert.equal(app.classifyMove({...move,consistent:false}).category,'best');
   assert.equal(app.classifyMove({...move,loss:.23,isBook:true,isEngineBest:false}).category,'blunder');
@@ -348,4 +348,90 @@ test('Revisão compacta • ações uniformes e detalhes técnicos recolhidos',(
   assert.ok(nodes.includes('Classificação provisória'));
   const toggles=nodes.filter(x=>x?.type==='input'&&x.props['aria-label']?.startsWith('Mostrar seta'));
   assert.equal(toggles.length,2);
+});
+
+// Posições anonimizadas fornecidas para regressão. Nenhum nome de usuário.
+const queenOffers=[
+  {fen:"4r1k1/pp3ppp/1n6/8/q7/7R/1P3PPP/1Q4K1 b - - 2 24",uci:"a4c2",capture:"Qxc2"},
+  {fen:"4r1k1/pp3ppp/1n6/8/8/7R/1Pq2PPP/Q5K1 b - - 4 25",uci:"c2b2",capture:"Qxb2"}
+];
+test("Brilhantes • comprovar todas as capturas e não premiar dama pendurada",()=>{
+  for(const position of queenOffers){
+    assert.deepEqual(JSON.parse(JSON.stringify(app.mateOfferProof(position.fen,position.uci))),[{capture:position.capture,mate:"Re1#"}]);
+  }
+  assert.equal(app.mateOfferProof("6k1/8/8/8/8/8/2r5/3Q2K1 w - - 0 1","d1d2"),null);
+  // O cavalo pode aceitar a oferta sem remover a dama que protege a primeira fileira.
+  assert.equal(app.mateOfferProof("4r1k1/pp3ppp/1n6/8/qN6/7R/1P3PPP/1Q4K1 b - - 2 24","a4c2"),null);
+});
+test("Brilhantes • rating, filtro de qualidade, posição ganha e ideias não sacrificiais",()=>{
+  const base={loss:.005,epBest:.98,epAfter:.975,epSecond:.97,ply:47,rating:1637,piece:'q',gross:9,see:-9,
+    legalCount:30,consistent:true,isEngineBest:false,brilliantEvidence:{sound:true,loss:.005},mateOffer:[{capture:'Qxc2',mate:'Re1#'}]};
+  assert.equal(app.classifyMove(base).brilliantKind,"mate-offer");
+  for(const change of [{brilliantEvidence:null},{brilliantEvidence:{sound:false}},{loss:.08},{mateOffer:null},{afterMateAgainst:true},
+      {epAfter:.35},{isRecapture:true},{legalCount:1}]){
+    assert.notEqual(app.classifyMove({...base,...change}).category,"brilliant",JSON.stringify(change));
+  }
+  const ordinary={...base,epBest:.8,epAfter:.78,epSecond:.6,piece:'n',gross:2,see:-2,mateOffer:null};
+  assert.equal(app.classifyMove({...ordinary,rating:900}).brilliantKind,"sacrifice");
+  assert.notEqual(app.classifyMove({...ordinary,rating:2500}).category,"brilliant");
+  const quiet={...ordinary,piece:'r',gross:0,see:0,isEngineBest:true,epAfter:.82,epSecond:.45,secondGap:.37,
+    threats:["mate-threat"],capture:false,check:false,promotion:false};
+  assert.equal(app.classifyMove(quiet).brilliantKind,"quiet");
+  assert.notEqual(app.classifyMove({...quiet,threats:[]}).category,"brilliant");
+  assert.notEqual(app.classifyMove({...quiet,secondGap:.04}).category,"brilliant");
+  assert.equal(app.classifyMove({...quiet,promotion:true,promotionPiece:'n'}).brilliantKind,"underpromotion");
+});
+test("Brilhantes • perda em centipeões não pode ser mascarada pela saturação",()=>{
+  const move={...queenOffers[0],color:'b'};
+  const line=(cp,uci,depth=16)=>({cp,mate:null,depth,pv:[uci]});
+  const root=(cp,playedCp)=>({depth:16,lines:[line(cp,'h7h6'),line(playedCp,move.uci)],bestVerified:true});
+  const after=cp=>({depth:16,lines:[line(cp,'b1f1')]});
+  assert.ok(app.brillianceEvidence(root(-650,-605),after(-610),move,1637)?.sound);
+  assert.ok(!app.brillianceEvidence(root(-1500,-1100),after(-1100),move,1637)?.sound);
+  assert.ok(!app.brillianceEvidence(root(-650,-620),after(100),move,1637)?.sound);
+  assert.ok(!app.brillianceEvidence(root(-650,-620),after(-210),move,1637)?.sound);
+  const switched={depth:16,bestVerified:true,lines:[line(-620,move.uci),line(-600,'h7h6')]};
+  assert.ok(app.brillianceEvidence({...root(-610,-600),brilliancePair:switched},after(-610),move,1637)?.sound);
+  assert.ok(!app.brillianceEvidence({...root(-610,-600),incomplete:true},after(-610),move,1637));
+});
+test("Brilhantes • Stockfish real e construção da revisão dos dois sacrifícios de dama",{timeout:90000},async t=>{
+  const a=load(),pool=await a.Pool.create(2),signal=new AbortController().signal;
+  t.after(()=>pool.terminate());
+  const pgn=`[WhiteElo "1627"]
+[BlackElo "1637"]
+[Result "0-1"]
+
+1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nc6 5. Nf3 Nf6 6. Nc3 Bg4 7. Bg5 e6 8. Be2 Be7 9. Ne5 Bxe2 10. Qxe2 Nxe5 11. dxe5 Nd7 12. Bxe7 Qxe7 13. Nxd5 exd5 14. O-O Qxe5 15. Qc2 O-O 16. cxd5 Nb6 17. Rfe1 Qxd5 18. Rad1 Qxa2 19. Rd3 Rac8 20. Qe2 Qa4 21. Rh3 Rfe8 22. Qd2 Rxe1+ 23. Qxe1 Re8 24. Qb1 Qc2 25. Qa1 Qxb2 26. Qd1 Qd2 27. Qb1 Re1+ 28. Qxe1 Qxe1# 0-1`;
+  const game=a.parse(pgn);
+  // As outras posições não participam desta asserção; as quatro posições
+  // relevantes são analisadas com o Stockfish distribuído, à prof. 19.
+  const evals=game.moves.map(m=>({fen:m.fenBefore,source:"engine",depth:8,lines:[{cp:0,mate:null,depth:8,pv:[m.uci]}]}));
+  evals.push(a.terminalEvaluation(game.moves.at(-1).fenAfter));
+  for(const ply of [47,49]){
+    const move=game.moves[ply];
+    const [before,after]=await Promise.all([pool.analyze(move.fenBefore,0,3,signal,{depth:19}),pool.analyze(move.fenAfter,0,3,signal,{depth:19})]);
+    if(before.lines[0].pv[0]!==move.uci){
+      const comparison=await pool.analyze(move.fenBefore,0,2,signal,{depth:19,searchMoves:[before.lines[0].pv[0],move.uci]});
+      before.brilliancePair=comparison;
+      before.comparison=comparison;
+    }
+    evals[ply]=before;evals[ply+1]=after;
+    assert.ok(a.brillianceEvidence(before,after,move,1637)?.sound,"evidência para "+move.san);
+  }
+  const result=a.buildReview(game,evals,a.book(game),"Stockfish","Profunda",pgn);
+  for(const ply of [47,49]){
+    assert.equal(result.moves[ply].category,"brilliant",result.moves[ply].rule);
+    assert.equal(result.moves[ply].brilliantKind,"mate-offer");
+    assert.match(result.moves[ply].comment,/Te1#/);
+  }
+  assert.equal(result.methodologyVersion,a.REVIEW_METHODOLOGY);
+  assert.ok(result.moves[47].loss<=.025&&result.moves[49].loss<=.025);
+});
+
+test("Histórico • reaproveitar só avaliação com a metodologia solicitada",()=>{
+  const old={id:1,createdAt:"2027-01-01",mode:"Rápida",methodology:"1.5"};
+  const updated={id:2,createdAt:"2027-01-01",mode:"Rápida",methodology:app.REVIEW_METHODOLOGY};
+  assert.equal(app.historyReusable([old],"Rápida",app.REVIEW_METHODOLOGY),null);
+  assert.equal(app.historyReusable([old,updated],"Rápida",app.REVIEW_METHODOLOGY).id,2);
+  assert.equal(app.historyReusable([old],"Rápida").id,1);
 });

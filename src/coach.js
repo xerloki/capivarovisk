@@ -18,7 +18,13 @@ function moveComment(A, B, g) {
         return og([`${Q} é lance de livro — a teoria aprova.`, `${Q}: caminho conhecido da abertura, sem problemas.`, `Livro. ${Q} já foi jogado muitas vezes por mestres.`], f);
       }
     case "brilliant":
-      return og([`${Q} é brilhante!! Sacrifício de verdade: a peça pode ser capturada, mas a compensação é maior que o material.`, `Brilhante! ${Q} entrega material e a posição só melhora — é o tipo de lance que decide partidas.`, `${Q}!! Quem captura, sofre; quem recusa, também. Sacrifício corretíssimo.`], f) + w;
+      if(A.brilliantKind==="mate-offer"&&A.brilliantProof?.length){
+        const proof=A.brilliantProof[0];
+        return `Brilhante! ${Q} oferece material: se ${translateSan(proof.capture)}, ${translateSan(proof.mate)}.`;
+      }
+      if(A.brilliantKind==="quiet")return `Brilhante! ${Q} cria uma ameaça decisiva sem xeque nem captura.`+w;
+      if(A.brilliantKind==="underpromotion")return `Brilhante! ${Q}: a subpromoção é a solução decisiva.`+w;
+      return og([`${Q} é brilhante!! Sacrifício de verdade: a peça pode ser capturada, mas a compensação é maior que o material.`, `Brilhante! ${Q} oferece material com compensação suficiente.`, `${Q}!! Sacrifício correto, confirmado pela análise.`], f) + w;
     case "great":
       return og([`${Q} é excelente! Era praticamente o único lance que mantinha a posição de pé — os outros desabavam.`, `Excelente. ${Q} muda o rumo da partida; era o lance crítico da posição.`, `${Q}! Encontrar esse lance não era nada óbvio, e ele salva (ou vira) o jogo.`], f) + w;
     case "tricky":

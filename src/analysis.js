@@ -1,3 +1,4 @@
+const REVIEW_METHODOLOGY = "1.6.2";
 var clampValue = (A, B, g) => Math.max(B, Math.min(g, A)),
   p5 = A => clampValue(A, 400, 3000);
 function Cj(A) {
@@ -114,9 +115,12 @@ function buildReview(A, B, g, Q, C, f, w = {}) {
         TC = Math.abs(EB - PB);
       }
       let Fg = HB ? Dj(M.fenBefore) : 0,
+        brillante = brillianceEvidence(v,b,M,y),
+        provaMate = mateOfferProof(M.fenBefore,M.uci),
         {
           category: Hg,
-          rule: P
+          rule: P,
+          brilliantKind
         } = classifyMove({
           ply: u,
           color: M.color,
@@ -125,6 +129,8 @@ function buildReview(A, B, g, Q, C, f, w = {}) {
           isEngineBest: O,
           equivalent,
           confirmed:comparison.confirmed,
+          brilliantEvidence: brillante,
+          mateOffer: provaMate,
           consistent: comparison.confirmed && !v?.refinement?.volatile && !b?.refinement?.volatile &&
             !v?.refinement?.changed && (v?.lines[0]?.depth??0)>=14 && sameDepth(v?.lines[0],aA),
           loss: $B,
@@ -144,6 +150,7 @@ function buildReview(A, B, g, Q, C, f, w = {}) {
           piece: M.piece,
           capturedValue: M.captured ? vB[M.captured] ?? 0 : 0,
           promotion: !!M.promotion,
+          promotionPiece: M.promotion,
           inCheckBefore: inCheck(M.fenBefore),
           playedMate: HB,
           matingMoveCount: Fg,
@@ -180,6 +187,7 @@ function buildReview(A, B, g, Q, C, f, w = {}) {
         epAfter: IB,
         accLoss: $B,
         rule: equivalent && Hg==="best" ? "Alternativa equivalente na mesma busca (até 0,10 peão ou mesmo mate)." : P,
+        ...(brilliantKind ? {brilliantKind, brilliantEvidence:brillante, brilliantProof:brilliantKind==="mate-offer" ? provaMate : null} : {}),
         comparison:{method:comparison.method,confirmed:comparison.confirmed,depthBefore:K?.depth??0,depthAfter:comparison.played?.depth??0},
         ratingUsed: y,
         seeNet: fC,
@@ -242,7 +250,7 @@ function buildReview(A, B, g, Q, C, f, w = {}) {
       openingVariation: g.variation ?? "",
       noveltyPly: g.noveltyPly,
       moves: i,
-      methodologyVersion:"1.5",
+      methodologyVersion:REVIEW_METHODOLOGY,
       comparisonStats:{total:i.length,confirmed:i.filter(m=>m.comparison.confirmed||m.forced).length},
       evals: s,
       accuracy: {
@@ -355,6 +363,82 @@ function b5(A, B) {
   });
 }
 var formatPoints = A => A.toFixed(2).replace(".", ",");
+// Critérios próprios, por faixa de rating. A perda de pontos esperados NÃO
+// substitui o limite em centipeões: em posições ganhas a curva satura.
+function brilliancePolicy(rating) {
+  if(rating<=1000)return {loss:.035,cp:150,offer:1.5,after:.40,second:.96,gap:.22,depth:11};
+  if(rating<=1500)return {loss:.03,cp:125,offer:1.8,after:.43,second:.94,gap:.25,depth:12};
+  if(rating<=2000)return {loss:.025,cp:105,offer:2,after:.45,second:.92,gap:.28,depth:12};
+  if(rating<=2400)return {loss:.018,cp:85,offer:2.5,after:.47,second:.90,gap:.30,depth:13};
+  return {loss:.012,cp:65,offer:3,after:.50,second:.88,gap:.33,depth:14};
+}
+function brillianceEvidence(before,after,move,rating) {
+  const policy=brilliancePolicy(rating),global=before?.lines?.[0],reply=after?.lines?.[0];
+  if(!global?.pv?.[0]||!reply||before.incomplete||before.bestVerified===false||
+     global.depth<policy.depth||reply.depth<policy.depth-2||reply.terminal)return null;
+  const rootCandidate=before.lines.find(l=>l.pv?.[0]===move.uci);
+  let best=global,played=sameDepth(global,rootCandidate)?rootCandidate:null,method="multipv";
+  // Uma busca direcionada pode inverter o primeiro lugar. Isso não prova o
+  // melhor global, mas permite comprovar a proximidade ao melhor conhecido.
+  for(const paired of [before.comparison,before.brilliancePair]){
+    if(!paired||paired.incomplete||paired.bestVerified===false)continue;
+    const first=paired.lines.find(l=>l.pv?.[0]===global.pv[0]);
+    const candidate=paired.lines.find(l=>l.pv?.[0]===move.uci);
+    if(!sameDepth(first,candidate)||first.depth<policy.depth||played&&first.depth<played.depth)continue;
+    if(![first,candidate].includes(paired.lines[0]))continue;
+    best=paired.lines[0];played=candidate;method="paired";
+  }
+  if(!played || played.depth<policy.depth)return null;
+  const sign=move.color==="w"?1:-1;
+  const ep=l=>{const p=expectedPoints(l.cp,l.mate,rating,l.terminal);return sign===1?p:1-p;};
+  const favorableMate=l=>l.mate!=null&&l.mate!==0&&l.mate*sign>0;
+  const unfavorableMate=l=>l.mate!=null&&l.mate!==0&&l.mate*sign<0;
+  const cpGap=(a,b)=>a.cp!=null&&b.cp!=null?Math.max(0,(a.cp-b.cp)*sign):
+    favorableMate(b)?0:favorableMate(a)?Infinity:null;
+  const loss=Math.max(0,ep(best)-ep(played)), checkLoss=Math.max(0,ep(played)-ep(reply));
+  const cpLoss=cpGap(best,played),checkCp=cpGap(played,reply),globalCp=cpGap(global,reply);
+  // Em uma posição decididamente favorável, uma oferta cuja aceitação é
+  // mate comprovado pode tolerar até meio peão extra de diferença na raiz.
+  const cpLimit=policy.cp+(ep(best)>=.93&&ep(played)>=.90&&mateOfferProof(move.fenBefore,move.uci)?50:0);
+  // Busca independente da resposta para barrar armadilhas refutáveis. Margem
+  // maior só aqui, pois são posições/profundidades diferentes.
+  const sound=!unfavorableMate(best)&&!unfavorableMate(played)&&!unfavorableMate(reply)&&
+    cpLoss!==null&&cpLoss<=cpLimit&&loss<=policy.loss&&
+    ep(played)>=policy.after&&ep(reply)>=policy.after&&
+    checkLoss<=policy.loss+.035&&checkCp!==null&&checkCp<=cpLimit+80&&
+    globalCp!==null&&globalCp<=cpLimit+100;
+  return {sound,loss,cpLoss,depth:played.depth,method,epAfter:ep(played)};
+}
+function classifyBrilliance(A,second) {
+  const p=brilliancePolicy(A.rating),proof=A.brilliantEvidence;
+  if(!proof?.sound||A.loss>p.loss||A.ply<2||A.playedMate||A.inCheckBefore||A.isRecapture||
+     A.legalCount<=2||A.afterMateAgainst||A.terminalAfter||A.epAfter<p.after)return null;
+  const offered=!A.promotion&&A.piece!=="p"&&A.piece!=="k"&&A.gross>=p.offer&&A.see<=-1;
+  // Exceção mesmo estando ganho: TODAS as capturas legais da peça ofertada
+  // levam a mate em 1; recusar a oferta também preserva a posição.
+  if(offered&&A.mateOffer?.length)return {
+    category:"brilliant",brilliantKind:"mate-offer",
+    rule:"Oferta de sacrifício com mate imediato comprovado se a peça for capturada; a busca confirma que recusar também preserva a vantagem."
+  };
+  // Sacrifícios ordinários continuam exigindo estabilidade e não estar
+  // trivialmente ganho por muitas outras linhas.
+  if(offered&&A.consistent&&second<p.second)return {
+    category:"brilliant",brilliantKind:"sacrifice",
+    rule:`Sacrifício de peça correto (SEE ${A.see}); perda de ${formatPoints(proof.loss)} pontos esperados, com compensação confirmada.`
+  };
+  // Não basta ser o melhor lance. Uma ideia silenciosa só ganha "!!" se
+  // resolver uma posição difícil, com efeito tático concreto e decisivo.
+  const unique=A.consistent&&A.isEngineBest&&A.secondGap>=p.gap&&second<=.50&&A.epAfter>=.72;
+  if(unique&&A.promotionPiece&&A.promotionPiece!=="q")return {
+    category:"brilliant",brilliantKind:"underpromotion",
+    rule:"Subpromoção decisiva: as alternativas não preservavam a mesma vantagem."
+  };
+  if(unique&&!A.capture&&!A.check&&!A.promotion&&A.threats?.some(t=>["fork","double-attack","mate-threat","discovered-attack"].includes(t)))return {
+    category:"brilliant",brilliantKind:"quiet",
+    rule:"Lance silencioso e decisivo: cria uma ameaça concreta que as alternativas não ofereciam em uma posição difícil."
+  };
+  return null;
+}
 function classifyMove(A) {
   let B = lossCategory(A.loss),
     g = `Perda de ${formatPoints(A.loss)} pontos esperados (${formatPoints(A.epBest)} → ${formatPoints(A.epAfter)}), na faixa da categoria do Capivarovisk.`,
@@ -382,13 +466,9 @@ function classifyMove(A) {
     rule: "Único lance legal — forçado, sem prêmio nem punição."
   };
   let C = A.rating,
-    f = A.epSecond ?? A.epBest,
-    w = C <= 1200 ? 0.92 : C <= 1800 ? 0.9 : C <= 2400 ? 0.87 : 0.85,
-    e = C <= 1200 ? 0.4 : 0.45;
-  if (A.consistent && A.loss <= 0.02 && A.ply >= 2 && !A.playedMate && !A.promotion && !A.inCheckBefore && !A.isRecapture && A.legalCount > 2 && A.piece !== "p" && A.piece !== "k" && A.gross >= 1.8 && A.see <= -1 && f < w && A.epAfter >= e) return {
-    category: "brilliant",
-    rule: `Melhor/quase melhor (perda ${formatPoints(A.loss)}) com sacrifício real de peça (SEE ${A.see > 0 ? "+" : ""}${A.see}), sem já estar ganho sem ele (2ª linha em ${formatPoints(f)}).`
-  };
+    f = A.epSecond ?? A.epBest;
+  const brilliant=classifyBrilliance(A,f);
+  if(brilliant)return brilliant;
   let D = C <= 1200 ? 0.1 : C <= 2000 ? 0.13 : 0.15,
     a = A.secondGap >= Math.max(0.18, D + 0.05) && f <= 0.58 && A.epAfter >= 0.45,
     c = f < 0.42 && A.epAfter >= 0.5 || f < 0.6 && A.epAfter >= 0.74 || f < 0.3 && A.epAfter >= 0.4,
@@ -490,6 +570,7 @@ function rankCriticalPositions(A, B, g = 1500) {
 function verificationPriority(move,before,after,rating) {
   const best=before?.lines?.[0];
   if (!best?.pv?.[0] || best.pv[0]===move.uci || before.source==="tablebase" || after?.lines?.[0]?.terminal) return 0;
+  if(mateOfferProof(move.fenBefore,move.uci)&&!brillianceEvidence(before,after,move,rating)?.sound)return 30;
   const compared=rootComparison(before,after,move);
   const points=l=>l ? expectedPoints(l.cp,l.mate,rating,l.terminal) : .5;
   const sign=move.color==="w"?1:-1;

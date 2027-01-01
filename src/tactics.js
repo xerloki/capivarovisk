@@ -45,6 +45,36 @@ function calculateExchange(fen, uci) {
     return {net,offered:net<0 ? Math.max(0,(vB[move.promotion ?? move.piece] ?? 0)-initial):0};
   } catch { return {net:0,offered:0}; }
 }
+// Prova por regras do jogo, não por uma estimativa de avaliação. Se qualquer
+// captura legal da peça ofertada não permitir mate imediato, a prova falha.
+const mateOfferCache=new Map();
+function mateOfferProof(fen,uci) {
+  const key=fen+"|"+uci;
+  if(mateOfferCache.has(key))return mateOfferCache.get(key);
+  let proof=null;
+  const exchange=legalExchange(fen,uci);
+  if(exchange.offered>=1.5 && exchange.net<=-1)try {
+    const board=new oA(fen);
+    const move=board.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]});
+    if(move && move.piece!=="p" && move.piece!=="k" && !move.promotion){
+      const captures=board.moves({verbose:true}).filter(m=>m.to===move.to&&m.captured);
+      if(captures.length){
+        const lines=[];
+        for(const capture of captures){
+          board.move(capture);
+          const mate=board.moves({verbose:true}).find(m=>m.san.endsWith("#"));
+          board.undo();
+          if(!mate)break;
+          lines.push({capture:capture.san,mate:mate.san});
+        }
+        if(lines.length===captures.length)proof=lines;
+      }
+    }
+  }catch{}
+  if(mateOfferCache.size>=512)mateOfferCache.delete(mateOfferCache.keys().next().value);
+  mateOfferCache.set(key,proof);
+  return proof;
+}
 function yv(fen,uci) { return legalExchange(fen,uci).offered; }
 function legalMoveCount(A) {
   try {
