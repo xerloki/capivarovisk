@@ -1,57 +1,7 @@
 // Testes da página distribuída, sem dependências externas. Node.js 22 ou superior.
-const {readFileSync}=require('node:fs');
-const vm=require('node:vm');
-const {join}=require('node:path');
-const assert=require('node:assert/strict');
-const {test}=require('node:test');
-const {Worker}=require('node:worker_threads');
-const {resolveObjectURL}=require('node:buffer');
-const html=readFileSync(join(__dirname,'..','index.html'),'utf8');
-const code=html.split('\n<script>\n')[1].split('\n</script>')[0];
-const mount=code.indexOf('var Jn=I(wB())');
-assert.ok(mount>0,'Revisar o ponto de montagem da interface');
-new vm.Script(code);
-
-// Transfere os blobs do navegador a uma thread local e executa o Stockfish original.
-class WebWorker {
-  constructor(url){
-    const [js,hash]=url.split('#');
-    this.thread=new Worker(`
-      const {parentPort,workerData}=require('node:worker_threads');
-      const vm=require('node:vm');
-      const location={hash:'#'+encodeURIComponent(URL.createObjectURL(workerData.wasm))};
-      const worker={location,WorkerGlobalScope:true,onmessage:null,
-        postMessage:data=>parentPort.postMessage(data),console,URL,performance,
-        setTimeout,clearTimeout,TextDecoder,TextEncoder,fetch,ReadableStream,Headers,Response,WebAssembly};
-      worker.self=worker;
-      workerData.js.text().then(source=>{
-        vm.runInNewContext(source,worker);
-        parentPort.on('message',data=>worker.onmessage({data}));
-      });
-    `,{eval:true,workerData:{js:resolveObjectURL(js),wasm:resolveObjectURL(decodeURIComponent(hash))}});
-    this.thread.on('message',data=>this.onmessage({data}));
-    this.thread.on('error',err=>{console.error(err);this.onerror(err)});
-  }
-  postMessage(value){this.thread.postMessage(value)}
-  terminate(){this.thread.terminate()}
-}
-function load(storage = {},search = ""){
-  const env={location:{search},URLSearchParams,console,setTimeout,clearTimeout,performance,URL,AbortController,Blob,TextDecoder,TextEncoder,
-    atob,btoa,Worker:WebWorker,fetch:url=>{
-      assert.match(url,/^data:application\/wasm/);
-      return fetch(url);
-    },localStorage:{getItem:key=>storage[key]??null,setItem:(key,value)=>{storage[key]=value}},navigator:{hardwareConcurrency:2}};
-  env.self=env;
-  vm.runInNewContext(code.slice(0,mount)+`globalThis.api={
-    rememberScreen,matchPieceFiles,soundKey,soundForMove,neoPieces,defaultMp3,settings:uj,sound:Ob,settingsView:SettingsView,setHooks:hooks=>{DA=hooks},
-    openingData,preferEvaluation,equivalentMove,decisionAccuracy,readUciLine,lossCategory,classifyMove,tournamentSet,rankCriticalPositions,
-    samples:()=>[Fv(JSON.parse(Fp).games).length,Hv(Hp).length],
-    parse:parseGame,book:localOpening,demo:ep,review:analyzeGame,engine:getEngine,Pool:EnginePool,privacyLabel,
-    repetitionDraw,spentSeconds,format:formatControl,board:ChessBoard,reviewPage:ReviewPage,
-    hooks:h=>{tA=h;mg=h},usePool:p=>enginePromise=Promise.resolve(p)
-  };})();`,env);
-  return env.api;
-}
+const assert=require("node:assert/strict");
+const {test}=require("node:test");
+const {load}=require("../tools/node-engine.cjs");
 const app=load();
 test('Stockfish real • cancelar, recomeçar e concluir', {timeout:30000},async t=>{
   const engine=await app.engine();
@@ -172,12 +122,13 @@ test('Base offline • cobre todos os códigos ECO sem nomes antecipados',()=>{
   assert.match(app.book(app.parse('1. e4 c6 2. d4 d5 3. e5 Bf5 *')).variation,/Caro-Kann/);
   assert.ok(app.samples().every(count=>count>0));
 });
-test('Alternativas • equivalência limitada a 10 centipeões em profundidades próximas',()=>{
+test('Alternativas • equivalência limitada a 10 centipeões em mesma profundidade',()=>{
   const first={depth:15,pv:['e2e4'],cp:34,mate:null};
-  const candidate={depth:14,pv:['d2d4'],cp:24,mate:null};
+  const candidate={depth:15,pv:['d2d4'],cp:24,mate:null};
   const accepts=overrides=>app.equivalentMove([first,{...candidate,...overrides}],'d2d4');
   assert.ok(accepts({}));
   assert.ok(!accepts({cp:23}));
+  assert.ok(!accepts({depth:14}));
   assert.ok(!accepts({depth:12}));
   assert.ok(!accepts({mate:-2,cp:null}));
 });
@@ -310,4 +261,68 @@ test('Navegação • voltar do resumo não restaura uma análise encerrada',()=
   assert.deepEqual(stack,['home']);
   app.rememberScreen(stack,'history','home');
   assert.deepEqual(stack,[]);
+});
+
+test('MultiPV • usa alternativas da mesma raiz, não a avaliação do sucessor',()=>{
+  const line=(cp,uci,depth=16)=>({cp,mate:null,pv:[uci],depth});
+  const root={lines:[line(60,'e2e4'),line(30,'d2d4')]};
+  const after={lines:[line(150,'d7d5',10)]};
+  const move={uci:'d2d4'};
+  const a=app.rootComparison(root,after,move);
+  assert.equal(a.method,'multipv');
+  assert.equal(a.played.cp,30);
+  const b=app.rootComparison({lines:[root.lines[0]]},after,move);
+  assert.equal(b.confirmed,false);
+  assert.equal(b.method,'successor');
+  const c=app.rootComparison({lines:[root.lines[0]],comparison:{lines:[line(70,'e2e4',17),line(10,'d2d4',17)]}},after,move);
+  assert.equal(c.method,'paired');
+  assert.equal(c.played.cp,10);
+  const d=app.rootComparison({lines:[root.lines[0]],comparison:{lines:[line(70,'e2e4',17),line(10,'d2d4',16)]}},after,move);
+  assert.equal(d.confirmed,false);
+  const reversed=app.rootComparison({lines:[root.lines[0]],comparison:{lines:[line(80,'d2d4',17),line(20,'e2e4',17)]}},after,move);
+  assert.equal(reversed.method,'paired-reversed');
+  assert.equal(reversed.confirmed,false);
+  assert.equal(reversed.played.cp,80);
+  assert.ok(app.verificationPriority({...move,color:"w"},root,after,1500)>0);
+});
+test('Classificação • zero estimado sem evidência não vira Melhor',()=>{
+  const args={loss:0,epBest:.60,epAfter:.64,epSecond:.58,rating:1500,ply:12,
+    piece:'n',gross:0,see:0,legalCount:26,isEngineBest:false,confirmed:false,consistent:false};
+  assert.equal(app.classifyMove(args).category,'excellent');
+  assert.equal(app.classifyMove({...args,equivalent:true,confirmed:true}).category,'best');
+});
+test('SEE • captura cravada é ilegal; promoção e troca com recaptura são contabilizadas',()=>{
+  // Bispo em e7 cravado na coluna e pelo ataque da torre branca.
+  const pin=app.legalExchange('4k3/4b3/8/8/8/8/3N4/4R1K1 w - - 0 1','d2f3');
+  // Jogada em f6 realmente atacada pelo bispo em e7, mas que não pode capturar.
+  const pinned=app.legalExchange('4k3/4b3/8/3N4/8/8/8/4R1K1 w - - 0 1','d5f6');
+  assert.equal(pin.net,0);
+  assert.equal(pinned.net,0);
+  assert.equal(pinned.offered,0);
+  const loose=app.legalExchange('4k3/4b3/8/3N4/8/8/8/6K1 w - - 0 1','d5f6');
+  assert.equal(loose.net,-3);
+  assert.equal(loose.offered,3);
+  assert.equal(app.legalExchange('7k/P7/8/8/8/8/8/4K3 w - - 0 1','a7a8q').net,8);
+  assert.equal(app.legalExchange('4k3/8/2p5/3p4/4P3/8/8/4K3 w - - 0 1','e4d5').net,0);
+});
+test('Pontos esperados • simetria entre cores e precisão monotônica',()=>{
+  for(const rating of [800,1500,2200,2800])for(const cp of [-700,-100,0,100,700]){
+    assert.ok(Math.abs(app.expectedPoints(cp,null,rating)+app.expectedPoints(-cp,null,rating)-1)<1e-9);
+  }
+  assert.equal(app.accuracyByLoss(0),100);
+  assert.ok(app.accuracyByLoss(.03)>app.accuracyByLoss(.1));
+  assert.ok(app.accuracyByLoss(.1)>app.accuracyByLoss(.2));
+});
+test('Stockfish real • searchmoves separa cache e confirma duas alternativas', {timeout:30000},async t=>{
+  const engine=await load().Pool.create(1);
+  t.after(()=>engine.terminate());
+  const fen=app.parse('1. e4 *').startFen;
+  const signal=new AbortController().signal;
+  const first=await engine.analyze(fen,0,2,signal,{nodes:18000,searchMoves:['e2e4','a2a3']});
+  assert.equal(first.lines.length,2);
+  assert.equal(first.lines[0].depth,first.lines[1].depth);
+  assert.deepEqual([...first.lines.map(l=>l.pv[0])].sort(),['a2a3','e2e4']);
+  const next=await engine.analyze(fen,0,2,signal,{nodes:18000,searchMoves:['d2d4','h2h3']});
+  assert.deepEqual([...next.lines.map(l=>l.pv[0])].sort(),['d2d4','h2h3']);
+  assert.equal(engine.cache.size,2);
 });

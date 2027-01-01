@@ -2,7 +2,7 @@
 
 <img src="og.jpg" alt="Capivarovisk — capivara treinadora de óculos e cachecol verde ao lado de um tabuleiro de xadrez" width="820">
 
-# Capivarovisk 1.4.6
+# Capivarovisk 1.5
 
 **Revisão de partidas de xadrez com classificação de lances, precisão e uma treinadora capivara.**
 
@@ -27,6 +27,23 @@ Grátis, sem cadastro e sem instalar nada. A análise roda no seu próprio apare
 - **Histórico local** das análises no seu aparelho e exportação do PGN anotado.
 - **Bases públicas do Lichess opcionais** (explorador de aberturas, tablebase de finais e avaliação em nuvem), desligadas por padrão. Para analisar sem enviar posições, mantenha desligados tanto as bases públicas quanto o reforço em nuvem.
 
+
+## Versão 1.5 — análise verificável
+
+- **Comparação na raiz:** avalia o lance jogado e a alternativa do Stockfish na mesma posição e profundidade. Uma busca direcionada (`searchmoves`) pode complementar o MultiPV nos lances críticos. Se a ordem das alternativas muda ou falta evidência comparável, o resultado é sinalizado como provisório.
+- **Trocas legais:** a estimativa de sacrifícios considera capturas, recapturas, cravadas, promoção e abertura de raios. Ela é uma medida local de material, não uma prova de vantagem posicional.
+- **Categorias especiais:** Brilhante e Excelente exigem evidência comparável e estabilidade. Chance Perdida exige perda relevante de vantagem, e Traiçoeiro exige ameaça concreta. Zero de perda estimada não basta para premiar um lance como Melhor.
+- **Precisão:** a mesma perda de pontos esperados alimenta a precisão e as faixas de classificação. Exclui lances forçados quando há outras decisões. A curva de conversão e o desempenho estimado continuam heurísticos, sem equivalência demonstrada ao Elo ou à metodologia do Chess.com.
+- **Transparência:** o painel Stockfish informa o método de comparação e a profundidade observada. O resumo informa quantos lances tiveram confirmação. A análise continua local por padrão.
+- **Validação:** corpus de 500 partidas públicas, estratificado por rating, e benchmark reproduzível de uma posição por partida. [Metodologia e resultados](data/BENCHMARK.md). As 11 categorias, preferências, peças, sons, tabuleiro, setas e navegação das versões anteriores foram preservados.
+
+Para verificar localmente (Node.js 22+):
+
+```sh
+node tools/build.cjs --check
+node --test tests/revisao.cjs
+node tools/benchmark.cjs --per-band=100 --nodes=10000 --reference=80000 --output=benchmark-local.json
+```
 
 ## Versão 1.4.6
 
