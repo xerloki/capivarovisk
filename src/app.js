@@ -52,7 +52,7 @@ function Application() {
       done: 0,
       total: 1
     }),
-    [o, n] = DA.useState(0),
+    [o, n] = DA.useState(() => Math.floor(Math.random() * 64)),
     [t, s] = DA.useState(uj),
     [i, h] = DA.useState(-1),
     [F, H] = DA.useState(!1),
@@ -257,7 +257,7 @@ function Application() {
               marginLeft: "5px",
               opacity: 0.7
             },
-            children: "1.6.6"
+            children: "1.6.7"
           })]
         })]
       }), G.jsxs("nav", {

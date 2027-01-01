@@ -215,7 +215,15 @@ class EnginePool {
     if (terminal) return Promise.resolve(terminal);
     const key = ij(fen, movetimeMs, multiPv, options);
     if (this.cache.has(key)) return Promise.resolve(this.cache.get(key));
-    return new Promise((resolve, reject) => {
+    if (!options.searchMoves) {
+      for (const [k, v] of this.cache) {
+        const p = k.split("|");
+        if (p[6] === fen && Number(p[1]) >= movetimeMs && Number(p[2]) >= multiPv && !p[5]) return Promise.resolve(v);
+      }
+    }
+    this.pending ??= new Map();
+    if (this.pending.has(key)) return this.pending.get(key);
+    const promise = new Promise((resolve, reject) => {
       this.queue.push({
         fen,
         movetimeMs,
@@ -234,6 +242,9 @@ class EnginePool {
       });
       this.pump();
     });
+    this.pending.set(key, promise);
+    promise.finally(() => this.pending.delete(key)).catch(() => {});
+    return promise;
   }
   pump() {
     if (this.failure) return;
@@ -276,7 +287,7 @@ class EnginePool {
 }
 function workerCount() {
   let A = navigator.hardwareConcurrency ?? 4;
-  return Math.max(2, Math.min(4, A - 1));
+  return Math.max(2, Math.min(7, A - 1)); // S23 Ultra tem 8 núcleos: 7 workers, 1 livre p/ interface
 }
 var enginePromise = null;
 function getEngine() {
@@ -373,6 +384,12 @@ async function analyzeGame(pgn, options) {
       const time=Math.max(1000,Math.round(preset.movetimeMs*2.6));
       await Promise.all(candidates.map(async i=>{
         const before=evals[i], best=before.lines[0].pv[0], played=game.moves[i].uci;
+        const pair = before.lines.filter(l => [best, played].includes(l.pv[0]));
+        if (pair.length >= 2 && before.depth >= 14) {
+          evals[i] = { ...before, comparison: { ...before, lines: pair } };
+          progress();
+          return;
+        }
         try {
           const isMateOffer=!!mateOfferProof(game.moves[i].fenBefore,played);
           const comparison=await pool.analyze(fens[i],isMateOffer?Math.max(time,2200):time,2,signal,{searchMoves:[best,played]});
