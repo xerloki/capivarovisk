@@ -132,7 +132,7 @@ function Application() {
         if(!force){
           let existing=null,payload=null;
           try{
-            existing=await historyFind(pgn,SC[t.mode].label);
+            existing=await historyFind(pgn,SC[t.mode].label,REVIEW_METHODOLOGY);
             if(existing)payload=await historyGet(existing.id);
           }catch{}
           if(y.current!==run)return;
@@ -263,7 +263,7 @@ function Application() {
               marginLeft: "5px",
               opacity: 0.7
             },
-            children: "1.6.1"
+            children: "1.6.2"
           })]
         })]
       }), G.jsxs("nav", {

@@ -550,7 +550,7 @@ function ReviewPage({
           children: ["Lance da máquina: ", L.bestSanPt]
         }), L.comparison && !L.comparison.confirmed && N.jsx("p", {
           className: "mt-1 text-xs text-amber-200",
-          children: "Classificação provisória"
+          children: L.brilliantKind ? "Melhor alternativa provisória" : "Classificação provisória"
         }), L.forced && N.jsx("p", {
           className: "mt-1 text-xs text-[var(--dim)]",
           children: "Lance forçado"
@@ -564,7 +564,7 @@ function ReviewPage({
             }), reviewLines(A,L),
             L.comparison && !L.comparison.confirmed && N.jsx("p", {
               className: "cap-note",
-              children: "Classificação provisória: as duas alternativas ainda não foram comparadas na mesma busca."
+              children: L.brilliantKind ? "A melhor opção global ainda é provisória. O brilho foi verificado por uma prova tática e busca específica." : "Classificação provisória: as duas alternativas ainda não foram comparadas na mesma busca."
             }),
             A.evals[L.ply]?.refinement?.changed && N.jsx("p", {
               className: "cap-note",

@@ -43,8 +43,8 @@ function load(storage = {},search = "",file = join(__dirname,"..","index.html"))
   vm.runInNewContext(code.slice(0,mount)+`globalThis.api={
     rememberScreen,matchPieceFiles,soundKey,soundForMove,neoPieces,defaultMp3,settings:uj,sound:Ob,settingsView:SettingsView,setHooks:hooks=>{DA=hooks},
     openingData,preferEvaluation,equivalentMove,decisionAccuracy,readUciLine,lossCategory,classifyMove,tournamentSet,rankCriticalPositions,
-    expectedPoints,accuracyByLoss,buildReview,moveMotifs,terminalEvaluation,
-    historyGameKey,historySignature,historyRecord,readHistoryReview,normalizeHistoryProfile,
+    expectedPoints,accuracyByLoss,buildReview,moveMotifs,terminalEvaluation,brilliancePolicy,brillianceEvidence,mateOfferProof,REVIEW_METHODOLOGY,
+    historyGameKey,historySignature,historyRecord,readHistoryReview,normalizeHistoryProfile,historyReusable,
     historyPlayerStats,historyPlayerSide,prepareHistoryBackup,historyLegacyRows,
     rootComparison:typeof rootComparison==="function"?rootComparison:null,
     rankVerificationMoves:typeof rankVerificationMoves==="function"?rankVerificationMoves:null,

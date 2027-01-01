@@ -374,9 +374,14 @@ async function analyzeGame(pgn, options) {
       await Promise.all(candidates.map(async i=>{
         const before=evals[i], best=before.lines[0].pv[0], played=game.moves[i].uci;
         try {
-          const comparison=await pool.analyze(fens[i],time,2,signal,{searchMoves:[best,played]});
-          if(comparison.lines.length>=2 && comparison.depth>=before.depth-1)
-            evals[i]={...before,comparison};
+          const isMateOffer=!!mateOfferProof(game.moves[i].fenBefore,played);
+          const comparison=await pool.analyze(fens[i],isMateOffer?Math.max(time,2200):time,2,signal,{searchMoves:[best,played]});
+          if(comparison.lines.length>=2){
+            // A prova de proximidade para o selo !! é separada da comparação
+            // que alimenta os pontos esperados e a precisão.
+            if(comparison.depth>=before.depth-1)evals[i]={...before,comparison};
+            if(isMateOffer&&!comparison.incomplete)evals[i]={...evals[i],brilliancePair:comparison};
+          }
         } catch(error) { if(signal.aborted||pool.failure)throw error; }
         progress();
       }));

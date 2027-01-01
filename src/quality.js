@@ -61,6 +61,7 @@ function reviewLines(review, move){
   if(!variations?.length)return null;
   const text=refinementLabel(score.refinement);
   const compared=score.comparison?.lines?.filter(l=>l.pv?.length);
+  const brilliantLines=score.brilliancePair?.lines?.filter(l=>l.pv?.length);
   const source=score.source==="tablebase"?"Base de finais":score.source==="cloud"?"Nuvem":"Stockfish";
   return N.jsxs("div",{className:"cap-engine-lines",children:[
     N.jsx("p",{className:"mt-3 font-bold",children:source+" · "+variations.length+(variations.length===1?" linha":" linhas")+
@@ -71,6 +72,13 @@ function reviewLines(review, move){
     N.jsx("p",{className:"cap-note",children:"Posição antes do lance. Valores positivos favorecem as brancas."}),
     text&&N.jsx("p",{className:"cap-note",children:text}),
     move.comparison&&N.jsx("p",{className:"cap-note",children:comparisonLabel(move.comparison)}),
+    move.brilliantEvidence&&N.jsx("p",{className:"cap-note",children:"Brilhante verificado: prof. "+move.brilliantEvidence.depth+" · diferença "+Math.round(move.brilliantEvidence.cpLoss)+" cp."}),
+    brilliantLines?.length>=2&&move.brilliantKind&&score.brilliancePair?.depth!==score.comparison?.depth&&N.jsxs("div",{children:[
+      N.jsx("p",{className:"cap-note",children:"Busca do brilhante:"}),
+      ...brilliantLines.map((line,index)=>N.jsxs("div",{className:"cap-line",children:[
+        N.jsx("b",{children:formatEval(line)}),N.jsx("span",{children:variationSan(move.fenBefore,line.pv,6).join(" ")})
+      ]},"brilliance-"+index))
+    ]}),
     compared?.length>=2&&move.comparison?.method.startsWith("paired")&&N.jsxs("div",{children:[
       N.jsx("p",{className:"cap-note",children:"Busca direcionada:"}),
       ...compared.map((line,index)=>N.jsxs("div",{className:"cap-line",children:[
