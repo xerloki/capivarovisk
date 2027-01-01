@@ -263,7 +263,7 @@ function Application() {
               marginLeft: "5px",
               opacity: 0.7
             },
-            children: "1.6.2"
+            children: "1.6.3"
           })]
         })]
       }), G.jsxs("nav", {
