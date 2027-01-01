@@ -177,7 +177,7 @@ test('Preferências • Cburnett e Madeira clássica na primeira visita e respei
     'revisao-settings':JSON.stringify({pieceSet,pieceThemeVersion})
   }).settings();
   assert.equal(app.settings().pieceSet,'cburnett');
-  assert.equal(app.sound(),'classica');
+  assert.equal(app.sound(),'madeira');
   assert.equal(prefs('cburnett').pieceSet,'cburnett');
   assert.equal(prefs('chessnut',14).pieceSet,'chessnut');
   assert.equal(prefs('neo',14).pieceSet,'cburnett');
@@ -197,8 +197,8 @@ test('Preferências • restaurar só as peças e o som, mantendo volume e mudo'
   const button=view.props.children.find(item=>item.props.children==='Restaurar peças e sons padrão');
   button.props.onClick();
   assert.deepEqual({...settings},{...before,pieceSet:'cburnett'});
-  assert.equal(api.sound(),'classica');
-  assert.deepEqual(storage,{'revisao-sound-pack':'classica','revisao-muted':'1','revisao-volume':'0.25'});
+  assert.equal(api.sound(),'madeira');
+  assert.deepEqual(storage,{'revisao-sound-pack':'madeira','revisao-muted':'1','revisao-volume':'0.25'});
 });
 
 test('Sons locais • nomes, limites e prioridade dos lances especiais',()=>{

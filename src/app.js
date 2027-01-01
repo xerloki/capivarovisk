@@ -257,7 +257,7 @@ function Application() {
               marginLeft: "5px",
               opacity: 0.7
             },
-            children: "1.6.4"
+            children: "1.6.5"
           })]
         })]
       }), G.jsxs("nav", {
@@ -767,8 +767,8 @@ function SettingsView({
       className: "rounded-xl bg-[#3d3a37] px-4 py-3 font-bold",
       onClick: () => {
         B({ ...A, pieceSet: "cburnett" });
-        qb("classica");
-        e("classica");
+        qb("madeira");
+        e("madeira");
         playSound("move");
       },
       children: "Restaurar peças e sons padrão"
@@ -921,7 +921,7 @@ function SettingsView({
         children: "Default usa os arquivos MP3. Madeira clássica é o som da versão 1.1."
       }), G.jsx("div", {
         className: "mt-2 flex flex-wrap gap-2",
-        children: [["classica", "Madeira clássica"], ["seca", "Seca e grave"], ["torneio", "Torneio"]].map(([c, o]) => G.jsx("button", {
+        children: [["madeira", "Madeira oca"], ["classica", "Madeira clássica"], ["seca", "Seca e grave"], ["torneio", "Torneio"]].map(([c, o]) => G.jsx("button", {
           type: "button",
           onClick: () => {
             qb(c), e(c), D("move");
@@ -996,7 +996,7 @@ function Credits() {
         body: "Cburnett (padrão), de Colin M.L. Burnett, usada sob a licença BSD-3-Clause que o autor oferece na Wikimedia Commons. Chessnut, de Alexis Luengas, sob Apache License 2.0. Nenhuma peça do Chess.com é usada. Tabuleiro verde/creme padrão (#739552/#ebecd0) e fundo padrão #312e2b. Projeto independente, sem afiliação com o Chess.com."
       }, {
         title: "Sons",
-        body: "Todos os pacotes (Madeira clássica, Seca e grave e Torneio) são sintetizados no navegador com Web Audio, gerados por código do próprio Capivarovisk. Nenhum efeito sonoro do Chess.com é usado."
+        body: "Todos os pacotes são sintetizados no navegador com Web Audio, gerados por código do próprio Capivarovisk. O padrão, Madeira oca, é criação do projeto e está sob CC0. Nenhum efeito sonoro do Chess.com é usado."
       }, {
         title: "Treinador",
         body: "Mascote capivara original do Capivarovisk, criado para a ferramenta — capivara de óculos e cachecol verde, sem copiar o treinador do Chess.com nem o logo do Stockfish. Os comentários são gerados dos dados da análise (avaliação, motivos táticos detectados e linhas da engine)."

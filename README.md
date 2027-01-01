@@ -2,7 +2,7 @@
 
 <img src="og.jpg" alt="Capivarovisk — capivara treinadora de óculos e cachecol verde ao lado de um tabuleiro de xadrez" width="820">
 
-# Capivarovisk 1.6.4
+# Capivarovisk 1.6.5
 
 **Revisão de partidas de xadrez com classificação de lances, precisão e uma treinadora capivara.**
 
@@ -27,6 +27,10 @@ Grátis, sem cadastro e sem instalar nada. A análise roda no seu próprio apare
 - **Perfil e histórico local** com salvamento automático, armazenamento IndexedDB, estatísticas pessoais, backup JSON e exportação do PGN anotado.
 - **Bases públicas do Lichess opcionais** (explorador de aberturas, tablebase de finais e avaliação em nuvem), desligadas por padrão. Para analisar sem enviar posições, mantenha desligados tanto as bases públicas quanto o reforço em nuvem.
 
+
+## Versão 1.6.5 — pacote de sons Madeira oca
+
+O pacote padrão de sons agora é o Madeira oca, escolhido pelo Nazareno entre três receitas sintetizadas próprias (12 sons: lance, adversário, captura, xeque, roque, promoção, ilegal, pré-lance, início, fim, empate e 10 s), sob CC0.
 
 ## Versão 1.6.4 — peças e sons sem material do Chess.com
 
@@ -110,7 +114,7 @@ A revisão ficou mais perto da experiência do Chess.com: os selos de classifica
 
 ## Versão 1.4.2
 
-O tabuleiro usa as peças Cburnett e o pacote de sons Madeira clássica na primeira visita. Em Configurações, Chessnut é a alternativa de peças e Seca e grave/Torneio são os outros timbres, todos sintetizados no navegador.
+O tabuleiro usa as peças Cburnett e o pacote de sons Madeira oca na primeira visita. Em Configurações, Chessnut é a alternativa de peças e Seca e grave/Torneio são os outros timbres, todos sintetizados no navegador.
 
 As 12 peças PNG e os 12 MP3 estão no HTML e funcionam offline. Na revisão, cada lado tem seu próprio som de lance. Captura, xeque, roque, promoção, lance ilegal e mate usam efeitos específicos. Mate usa o som de fim de partida. Os alertas de classificação não se sobrepõem aos lances desse pacote. Em Configurações é possível ouvir todos os arquivos, inclusive os efeitos de pré-lance, oferta de empate e aviso de dez segundos, que não são eventos da revisão.
 

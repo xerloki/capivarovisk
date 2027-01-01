@@ -1,8 +1,14 @@
-const defaultSoundPack = "classica";
+const defaultSoundPack = "madeira"; // Pacote A "Madeira oca", sintetizado pelo Capivarovisk (CC0).
 const defaultBuffers = new Map();
 let sampleGain = null;
 var Tb = {
     torneio:{baseFreq:264,decay:0.085,bright:3200,gain:0.82},
+    madeira: {
+      baseFreq: 196,
+      decay: 0.13,
+      bright: 2600,
+      gain: 1
+    },
     classica: {
       baseFreq: 215,
       decay: 0.11,
@@ -220,9 +226,6 @@ function playEvent(A, B) {
     case "defeat":
       hB(B, 440, 0.4, 0.26), hB(B + 0.13, 349, 0.4, 0.26), hB(B + 0.26, 294, 0.42, 0.42);
       break;
-    case "draw":
-      hB(B, 494, 0.4, 0.26), hB(B + 0.14, 494, 0.4, 0.34);
-      break;
     case "brilliant":
       hB(B, 784, 0.3, 0.18), hB(B + 0.07, 988, 0.3, 0.18), hB(B + 0.14, 1319, 0.34, 0.3);
       break;
@@ -238,6 +241,22 @@ function playEvent(A, B) {
         bright: g.bright * 0.6,
         gain: 0.8 * g.gain
       });
+      break;
+    case "opponent":
+      yB(B, { ...Q, freq: g.baseFreq * 0.88, gain: 0.82 * g.gain });
+      break;
+    case "premove":
+      yB(B, { ...Q, freq: g.baseFreq * 1.5, decay: g.decay * 0.55, gain: 0.4 * g.gain });
+      break;
+    case "drawOffer":
+    case "draw":
+      hB(B, 494, 0.4, 0.26), hB(B + 0.22, 494, 0.4, 0.36);
+      break;
+    case "tenSeconds":
+      hB(B, 1568, 0.3, 0.1), hB(B + 0.18, 1568, 0.3, 0.1);
+      break;
+    case "end":
+      yB(B, { ...Q, freq: g.baseFreq * 0.5, decay: g.decay * 2.2, gain: 1.3 * g.gain }), hB(B + 0.05, 196, 0.4, 0.55);
       break;
     case "illegal":
       yB(B, {
