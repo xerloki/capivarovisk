@@ -148,23 +148,23 @@ O projeto separa interface, regras, integração com o motor, análise, áudio, 
 
 ## Telas
 
-Capturas da versão anterior. Alguns textos e controles mudaram na 1.1.
+Capturas atualizadas da versão **1.6.3**, com a partida de demonstração (Jogo da Ópera, 1858).
 
 <div align="center">
-<img src="docs/tela-inicial.svg" alt="Print real da tela inicial do Capivarovisk no computador" width="860">
+<img src="docs/tela-inicial.jpg" alt="Print real da tela inicial do Capivarovisk no computador" width="860">
 <br><em>Tela inicial no computador: PGN, modos de análise e importação por nome de usuário.</em>
 <br><br>
-<img src="docs/resumo.svg" alt="Print real do resumo da partida no Capivarovisk" width="860">
-<br><em>Resumo da partida: precisão, rating estimado, gráfico de avaliação e classificação dos lances.</em>
+<img src="docs/resumo.jpg" alt="Print real do resumo da partida no Capivarovisk" width="860">
+<br><em>Resumo da partida: precisão, desempenho estimado, gráfico de avaliação e classificação dos lances.</em>
 <br><br>
-<img src="docs/revisao.svg" alt="Print real da revisão de partida no Capivarovisk" width="860">
-<br><em>Revisão lance a lance: tabuleiro grande e fixo, barra de avaliação, painel com a conta dos pontos esperados e tela cheia.</em>
+<img src="docs/revisao.jpg" alt="Print real da revisão de partida no Capivarovisk" width="860">
+<br><em>Revisão lance a lance: tabuleiro, barra de avaliação, seta da máquina e detalhes sob demanda.</em>
 <br><br>
-<img src="docs/lance-brilhante.svg" alt="Print real de um lance brilhante na revisão do Capivarovisk" width="860">
-<br><em>Um lance brilhante de verdade: 10. Cxb5 do Morphy no Jogo da Ópera.</em>
+<img src="docs/lance-brilhante.jpg" alt="Print real de um lance brilhante na revisão do Capivarovisk" width="860">
+<br><em>10. Cxb5 de Paul Morphy, classificado como Brilhante, com o atalho de compartilhamento.</em>
 <br><br>
-<img src="docs/celular.svg" alt="Print real do Capivarovisk no celular" width="340">
-<br><em>No celular, a mesma ferramenta em coluna única.</em>
+<img src="docs/celular.png" alt="Print real do Capivarovisk no celular" width="340">
+<br><em>Visualização responsiva de 390 px em ambiente local de teste (com ajustes de compatibilidade do navegador de captura).</em>
 </div>
 
 ## Compartilhando um lance brilhante
@@ -172,7 +172,7 @@ Capturas da versão anterior. Alguns textos e controles mudaram na 1.1.
 Achou um `!!` na sua partida? Na revisão, toque em **Compartilhar** e o Capivarovisk monta o cartão na hora:
 
 <div align="center">
-<img src="docs/cartao-lance-brilhante.svg" alt="Exemplo de cartão de lance brilhante gerado pelo Capivarovisk" width="640">
+<img src="docs/cartao-lance-brilhante.png" alt="Exemplo de cartão de lance brilhante gerado pelo Capivarovisk" width="640">
 </div>
 
 ## Como usar
