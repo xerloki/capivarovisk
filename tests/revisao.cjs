@@ -43,7 +43,7 @@ function load(storage = {},search = ""){
     },localStorage:{getItem:key=>storage[key]??null,setItem:(key,value)=>{storage[key]=value}},navigator:{hardwareConcurrency:2}};
   env.self=env;
   vm.runInNewContext(code.slice(0,mount)+`globalThis.api={
-    matchPieceFiles,soundKey,soundForMove,neoPieces,defaultMp3,settings:uj,sound:Ob,settingsView:SettingsView,setHooks:hooks=>{DA=hooks},
+    rememberScreen,matchPieceFiles,soundKey,soundForMove,neoPieces,defaultMp3,settings:uj,sound:Ob,settingsView:SettingsView,setHooks:hooks=>{DA=hooks},
     openingData,preferEvaluation,equivalentMove,decisionAccuracy,readUciLine,lossCategory,classifyMove,tournamentSet,rankCriticalPositions,
     samples:()=>[Fv(JSON.parse(Fp).games).length,Hv(Hp).length],
     parse:parseGame,book:localOpening,demo:ep,review:analyzeGame,engine:getEngine,Pool:EnginePool,privacyLabel,
@@ -292,4 +292,22 @@ test('Neo e Default • 12 peças PNG, 12 MP3 e seleção pelo link',()=>{
   assert.equal(api.settings().boardTheme,'blue');
   assert.equal(api.sound(),'default');
   assert.equal(load(storage).sound(),'seca');
+});
+
+test('Navegação • voltar do resumo não restaura uma análise encerrada',()=>{
+  const stack=[];
+  app.rememberScreen(stack,'home','analyzing');
+  app.rememberScreen(stack,'analyzing','summary');
+  assert.deepEqual(stack,['home']);
+  app.rememberScreen(stack,'summary','review');
+  app.rememberScreen(stack,'review','settings');
+  assert.deepEqual(stack,['home','summary','review']);
+  assert.equal(stack.pop(),'review');
+  assert.equal(stack.pop(),'summary');
+  assert.equal(stack.pop(),'home');
+  app.rememberScreen(stack,'home','analyzing');
+  app.rememberScreen(stack,'analyzing','history');
+  assert.deepEqual(stack,['home']);
+  app.rememberScreen(stack,'history','home');
+  assert.deepEqual(stack,[]);
 });

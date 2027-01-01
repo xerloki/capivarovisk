@@ -45,3 +45,29 @@
 
 .cap-nav-desktop{display:none}
 @media (min-width:1024px){.cap-nav-desktop{display:grid;grid-template-columns:repeat(6,1fr)}.cap-nav-mobile{display:none!important}}
+
+/* A seta compartilha o alinhamento e a linguagem visual dos ícones do site. */
+.cap-site-brand{display:flex;align-items:center;gap:5px;min-width:0;flex:0 1 auto}
+.cap-site-brand .cap-back{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;padding:0;border:0;border-radius:8px;background:transparent;color:#c7c5c1;cursor:pointer;transition:background-color .15s,color .15s}
+.cap-back svg{display:block;flex:none;width:24px;height:24px}
+.cap-site-brand .cap-back:hover{background:#ffffff0c;color:#fff}
+.cap-site-brand .cap-back:active{background:#ffffff1c}
+.cap-site-brand .cap-back:focus-visible{outline:2px solid #81b64c;outline-offset:-2px;color:white}
+.cap-wordmark{display:block;white-space:nowrap;line-height:1.2;text-align:left;font-size:18px;padding:8px 0;cursor:pointer}
+.cap-wordmark small{white-space:nowrap}
+@media(min-width:1024px){
+ .cap-wordmark{font-size:22px;padding-block:14px}
+ .cap-site-brand{gap:7px}
+ .cap-site-brand .cap-back{height:42px;width:42px;flex-basis:42px}
+ .cap-site-review .cap-back{flex-basis:34px;width:34px;height:34px}
+ .cap-site-review .cap-wordmark{font-size:18px;padding-block:4px}
+}
+@media(max-width:400px){
+ header .cap-site-brand{gap:2px}
+ .cap-wordmark{font-size:16px}
+ .cap-site-brand .cap-back{width:36px;height:40px;flex-basis:36px}
+ .cap-site-header {padding-inline:8px;gap:4px}
+ .cap-site-header nav{gap:3px;flex:none}
+ .cap-site-header nav button{width:36px;height:36px}
+}
+@media(prefers-reduced-motion:reduce){.cap-site-brand .cap-back{transition:none}}

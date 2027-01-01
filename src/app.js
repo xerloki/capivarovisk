@@ -35,6 +35,12 @@ function uj() {
     return sp;
   }
 }
+// A navegação guarda apenas telas que podem ser reabertas.
+function rememberScreen(stack, previous, target) {
+  if (target === "home") stack.length = 0;
+  else if (previous !== target && previous !== "analyzing" && stack.at(-1) !== previous)
+    stack.push(previous);
+}
 function Application() {
   let A = lQ(),
     [B, g] = DA.useState("home"),
@@ -84,14 +90,17 @@ function Application() {
   const navStack = DA.useRef([]), navPrev = DA.useRef("home"), navBack = DA.useRef(false);
   DA.useEffect(() => {
     if (navBack.current) navBack.current = false;
-    else if (navPrev.current !== B) navStack.current.push(navPrev.current);
+    else rememberScreen(navStack.current, navPrev.current, B);
     navPrev.current = B;
   }, [B]);
   const goBack = () => {
     cancelReview();
     playSound("click");
-    navBack.current = true;
-    g(navStack.current.pop() ?? "home");
+    const target = navStack.current.pop() ?? "home";
+    if (target !== B) {
+      navBack.current = true;
+      g(target);
+    }
   };
   const navigate = target => {
     cancelReview();
@@ -208,25 +217,32 @@ function Application() {
     className: "min-h-screen text-[var(--text)]",
     style: wA,
     children: [G.jsxs("header", {
-      className: "mx-auto flex w-full max-w-5xl items-center justify-between px-4 pb-1 pt-safe",
-      children: [B !== "home" && G.jsx("button", {
-        type: "button",
-        onClick: goBack,
-        "aria-label": "Voltar",
-        title: "Voltar",
-        className: "mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-2xl font-black text-white/90 active:bg-white/10",
-        children: "←"
-      }), G.jsx("button", {
-        type: "button",
-        onClick: () => navigate(Q ? "summary" : "home"),
-        className: "py-2 text-lg font-black tracking-tight",
-        children: [gC, G.jsx("small", {
-          style: {
-            fontSize: "11px",
-            marginLeft: "5px",
-            opacity: 0.7
-          },
-          children: "1.4.5"
+      className: "cap-site-header "+(B==="review"?"cap-site-review ":"")+"mx-auto flex w-full max-w-5xl items-center justify-between px-4 pb-1 pt-safe",
+      children: [G.jsxs("div", {
+        className: "cap-site-brand",
+        children: [B !== "home" && G.jsx("button", {
+          type: "button",
+          onClick: goBack,
+          "aria-label": "Voltar",
+          title: "Voltar",
+          className: "cap-back",
+          children: G.jsx(TI, {
+            size: 24,
+            strokeWidth: 2.6,
+            "aria-hidden": true
+          })
+        }), G.jsx("button", {
+          type: "button",
+          onClick: () => navigate(Q ? "summary" : "home"),
+          className: "cap-wordmark font-black tracking-tight",
+          children: [gC, G.jsx("small", {
+            style: {
+              fontSize: "11px",
+              marginLeft: "5px",
+              opacity: 0.7
+            },
+            children: "1.4.6"
+          })]
         })]
       }), G.jsxs("nav", {
         className: "flex gap-1",
@@ -357,7 +373,7 @@ function Application() {
       categoryNav: d,
       boardTheme: t.boardTheme,
       pieceSet: t.pieceSet,
-      onBackToSummary: () => g("summary"),
+      onBackToSummary: () => navStack.current.at(-1)==="summary" ? goBack() : navigate("summary"),
       onNewGame: () => g("home")
     }), B === "history" && G.jsx(HistoryView, {
       onOpen: O => {
