@@ -325,7 +325,7 @@ function ReviewPage({
           cp: HB?.cp ?? null,
           mate: HB?.mate ?? null,
           terminal: HB?.terminal ?? null,
-          orientation: a
+          orientation: A.ownerColor === "b" ? "b" : "w"
         }), N.jsx("div", {
           className: "min-w-0 flex-1",
           children: N.jsx(ChessBoard, {

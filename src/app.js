@@ -261,7 +261,7 @@ function Application() {
               marginLeft: "5px",
               opacity: 0.7
             },
-            children: "1.6.8"
+            children: "1.6.9"
           })]
         })]
       }), G.jsxs("nav", {
