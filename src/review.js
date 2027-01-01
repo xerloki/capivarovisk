@@ -289,33 +289,30 @@ function ReviewPage({
       }); })(), N.jsx(pC, {
         text: TC,
         compact: !0
-      }), jC && L && N.jsx("div", {
-        className: "mt-2 flex justify-end",
-        children: N.jsxs("button", {
-          type: "button",
-          onClick: () => void wC(),
-          "aria-label": `Compartilhar ${L.category === "great" ? "lance excelente" : "lance brilhante"} ${L.sanPt}`,
-          className: "flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 font-bold text-neutral-800 shadow active:bg-neutral-200",
-          children: [N.jsx(FQ, {
-            size: 19
-          }), " Compartilhar"]
-        })
       }), N.jsxs("div", {
-        className: "mt-3 flex items-center gap-2 px-1",
+        className: "cap-review-player-top mt-3 flex items-center gap-2 px-1",
         children: [N.jsx(Ue, {
           name: Fg.name,
           dark: Fg.dark,
           src: Fg.avatar,
           size: 30
         }), N.jsx("span", {
-          className: "font-bold",
+          className: "cap-review-player-name font-bold",
+          title: Fg.name,
           children: Fg.name
         }), Fg.elo ? N.jsxs("span", {
-          className: "text-sm text-[var(--dim)]",
+          className: "text-sm text-[var(--dim)] shrink-0",
           children: ["(", Fg.elo, ")"]
         }) : null, N.jsxs("span", {
-          className: "rounded-md bg-[#3d3a37] px-2 py-0.5 text-sm font-bold text-green-300",
+          className: "rounded-md bg-[#3d3a37] px-2 py-0.5 text-sm font-bold text-green-300 shrink-0",
           children: [Fg.acc.toFixed(1).replace(".", ","), "%"]
+        }), jC && L && N.jsxs("button", {
+          type: "button",
+          onClick: () => void wC(),
+          "aria-label": `Compartilhar ${L.category === "great" ? "lance excelente" : "lance brilhante"} ${L.sanPt}`,
+          title: "Compartilhar lance",
+          className: "cap-review-share",
+          children: [N.jsx(FQ, {size: 18}), N.jsx("span", {children: "Compartilhar"})]
         })]
       }), N.jsxs("div", {
         className: "mt-1 flex gap-2",

@@ -435,3 +435,21 @@ test("Histórico • reaproveitar só avaliação com a metodologia solicitada",
   assert.equal(app.historyReusable([old,updated],"Rápida",app.REVIEW_METHODOLOGY).id,2);
   assert.equal(app.historyReusable([old],"Rápida").id,1);
 });
+
+test("Compartilhamento • fica na linha do jogador e não sobre o comentário",()=>{
+  for(const ply of [18,30,32,19]){
+    const {a,render}=fixture(),review=a.demo();
+    const nodes=render(a.reviewPage,{review,initialPly:ply,guided:true});
+    const row=nodes.find(x=>x?.props?.className?.includes("cap-review-player-top"));
+    assert.ok(row);
+    const buttons=walk(row).filter(x=>x?.type==="button"&&x.props.className==="cap-review-share");
+    const shareable=["brilliant","great"].includes(review.moves[ply].category);
+    assert.equal(buttons.length,shareable?1:0);
+    if(shareable){
+      assert.match(buttons[0].props["aria-label"],/^Compartilhar lance /);
+      assert.equal(typeof buttons[0].props.onClick,"function");
+    }
+    assert.equal(nodes.filter(x=>x?.props?.className==="mt-2 flex justify-end").length,0);
+  }
+  assert.equal(app.REVIEW_METHODOLOGY,"1.6.2");
+});
