@@ -71,3 +71,28 @@
  .cap-site-header nav button{width:36px;height:36px}
 }
 @media(prefers-reduced-motion:reduce){.cap-site-brand .cap-back{transition:none}}
+
+/* Perfil local e backup 1.6 — não modifica tabuleiro ou painel de revisão. */
+.cap-profile{padding-top:12px}
+.cap-profile-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.cap-profile-card{display:flex;flex-direction:column;gap:12px;margin-bottom:14px;background:var(--surface,#272522);border:1px solid #ffffff14;border-radius:16px;padding:16px;min-width:0}
+.cap-profile-identity{display:flex;align-items:center;gap:14px;min-width:0}
+.cap-profile-identity>div{min-width:0;overflow-wrap:anywhere}
+.cap-profile-avatar{display:grid;place-items:center;flex:0 0 62px;width:62px;height:62px;object-fit:cover;border-radius:16px;background:#3d3a37;color:#fff;font-size:29px;font-weight:800}
+.cap-profile-fields,.cap-profile-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cap-profile-fields input{width:100%;min-width:0}
+.cap-profile-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cap-profile-metrics>div{padding:12px;border-radius:11px;background:var(--surface-solid,#21201d);display:flex;flex-direction:column;gap:3px}
+.cap-profile-metrics span{font-size:12px;color:var(--dim,#c3c2c1)}
+.cap-profile-metrics strong{font-size:20px;line-height:1.25;overflow-wrap:anywhere}
+.cap-profile-trend{display:grid;gap:9px}
+.cap-profile-trend li{min-width:0}
+.cap-profile-trend-label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;margin-bottom:4px}
+.cap-profile-trend-label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cap-profile-track{border-radius:7px;background:#ffffff12;height:8px;overflow:hidden}
+.cap-profile-track>div{height:100%;border-radius:7px;background:var(--accent,#81b64c)}
+.cap-profile-import{padding:12px;background:#21201d;border-radius:10px;display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
+.cap-profile-notice{position:sticky;bottom:8px;z-index:2;background:#21201d;border:1px solid #ffffff26;border-radius:12px;padding:12px;box-shadow:0 3px 12px #0006;font-weight:600}
+.cap-history-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.cap-history-toolbar input{flex:1;min-width:140px}
+@media(max-width:400px){.cap-profile-fields{grid-template-columns:minmax(0,1fr)}.cap-profile-card{padding:12px}.cap-profile-avatar{width:52px;height:52px;flex-basis:52px}}

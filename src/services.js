@@ -302,23 +302,6 @@ async function u7(A, B, g, signal) {
     return null;
   }
 }
-var Pb = "capivarovisk-history-v1",
-  N7 = 50;
-function an() {
-  try {
-    let A = JSON.parse(localStorage.getItem(Pb) ?? "[]");
-    if (!Array.isArray(A)) return [];
-    return A.filter(B => {
-      let g = pg(B);
-      return !!g && typeof g.id === "number" && typeof g.payload === "string" && typeof g.title === "string";
-    });
-  } catch {
-    return [];
-  }
-}
-function vb(A) {
-  localStorage.setItem(Pb, JSON.stringify(A.slice(0, N7)));
-}
 var Kg = {
   async importGames(A) {
     let B = kb(A.username);
@@ -381,48 +364,13 @@ var Kg = {
       data: await u7(A.kind, A.fen, A.multiPv, A.signal)
     };
   },
-  async listAnalyses(A) {
-    return {
-      analyses: an().slice(0, Math.max(1, A.limit)).map(({
-        payload: g,
-        ...Q
-      }) => Q)
-    };
+  async listAnalyses(A={}) {
+    const analyses=await historyList();
+    return {analyses:Number.isFinite(A.limit)?analyses.slice(0,Math.max(1,A.limit)):analyses};
   },
-  async saveAnalysis(A) {
-    let B = an(),
-      g = Math.max(Date.now(), (B[0]?.id ?? 0) + 1),
-      Q = {
-        id: g,
-        title: A.title,
-        white: A.white,
-        black: A.black,
-        result: A.result,
-        opening: A.opening,
-        accuracyWhite: A.accuracyWhite,
-        accuracyBlack: A.accuracyBlack,
-        createdAt: new Date().toISOString(),
-        payload: A.payload
-      };
-    try {
-      vb([Q, ...B]);
-    } catch {
-      throw Error("Não coube no armazenamento deste navegador. Apague análises antigas do histórico e tente de novo.");
-    }
-    return {
-      id: g
-    };
-  },
-  async getAnalysis(A) {
-    return {
-      payload: an().find(B => B.id === A.id)?.payload ?? null
-    };
-  },
-  async deleteAnalysis(A) {
-    return vb(an().filter(B => B.id !== A.id)), {
-      ok: !0
-    };
-  }
+  async saveAnalysis(A) { return historySave(readHistoryReview(A.payload)); },
+  async getAnalysis(A) { return {payload:await historyGet(A.id)}; },
+  async deleteAnalysis(A) { return historyDelete(A.id); }
 };
 
 // Um banco por tipo. Um Map vazio remove apenas o conjunto indicado.

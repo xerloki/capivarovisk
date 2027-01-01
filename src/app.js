@@ -12,7 +12,8 @@ var sp = {
   pieceSet: "neo",
   pieceThemeVersion: 142,
   bgTheme: "padrao",
-  defaultRating: 1500
+  defaultRating: 1500,
+  autoSave:true
 };
 function uj() {
   try {
@@ -58,6 +59,8 @@ function Application() {
     [d, R] = DA.useState(null),
     [r, J] = DA.useState(""),
     [M, u] = DA.useState(""),
+    [savedState,setSavedState]=DA.useState(null),
+    [importPref,setImportPref]=DA.useState(null),
     y = DA.useRef(null),
     v = DA.useRef(null);
   DA.useEffect(() => {
@@ -72,7 +75,7 @@ function Application() {
     });
   }, []);
   DA.useEffect(() => {
-    localStorage.setItem("revisao-settings", JSON.stringify(t));
+    try{localStorage.setItem("revisao-settings", JSON.stringify(t));}catch{}
   }, [t]), DA.useEffect(() => {
     let O = () => xv();
     return window.addEventListener("pointerdown", O, {
@@ -107,26 +110,43 @@ function Application() {
     playSound("click");
     g(target);
   };
-  let b = async (pgn, players) => {
+  let b = async (pgn, players, force=false) => {
       D(null);
       if (!pgn.trim()) {
         D('Cole um PGN primeiro — ou toque em "Partida de exemplo".');
         return;
       }
       cancelReview();
+      setSavedState(null);u("");J("");
       const run = new AbortController();
       y.current = run;
       c({
         done: 0,
-        total: 1
+        total: 1,phase:"lookup"
       });
       g("analyzing");
       playSound("start");
-      const photos = players?.source === "chesscom" ? lookupAvatars(players.white, players.black, run.signal) : Promise.resolve({
-        whiteAvatar: null,
-        blackAvatar: null
-      });
       try {
+        // Uma revisão já salva pode ser aberta instantaneamente. Falhas de
+        // armazenamento não bloqueiam a análise em memória.
+        if(!force){
+          let existing=null,payload=null;
+          try{
+            existing=await historyFind(pgn,SC[t.mode].label);
+            if(existing)payload=await historyGet(existing.id);
+          }catch{}
+          if(y.current!==run)return;
+          if(payload){
+            const review=readHistoryReview(payload);
+            C(review);setSavedState({id:existing.id,reused:true});
+            u("Análise já salva — aberta sem repetir o Stockfish.");
+            g("summary");playSound("end");
+            return;
+          }
+        }
+        const photos = players?.source === "chesscom" ? lookupAvatars(players.white??"", players.black??"", run.signal) : Promise.resolve({
+          whiteAvatar: null,blackAvatar: null
+        });
         const result = await analyzeGame(pgn, {
           ...t,
           signal: run.signal,
@@ -141,8 +161,20 @@ function Application() {
         if (y.current !== run) return;
         result.whiteAvatar = avatars.whiteAvatar;
         result.blackAvatar = avatars.blackAvatar;
+        if(players?.source)result.historySource=players.source;
+        if(t.autoSave!==false){
+          c({done:1,total:1,phase:"save"});
+          try{
+            const saved=await historySave(result);
+            if(y.current!==run)return;
+            setSavedState({id:saved.id,reused:false});u("Salva automaticamente no histórico deste navegador.");
+            void A.invalidateQueries({queryKey:["analyses"]});
+          }catch(error){
+            if(y.current!==run)return;
+            setSavedState({error:true});u(historyStorageError(error)+" Baixe o backup desta análise ou tente salvar novamente.");
+          }
+        }else u("Salvamento automático desativado.");
         C(result);
-        u("");
         g("summary");
         playSound("end", {fallback: result.result === "1/2-1/2" ? "draw" : "notify"});
       } catch (error) {
@@ -155,28 +187,18 @@ function Application() {
       }
     },
     K = () => {
-      C(ep()), w(zv), u(""), g("summary"), playSound(Hn===defaultSoundPack ? "start" : "notify");
+      setSavedState(null), C(ep()), w(zv), u("Demonstração · não é salva automaticamente."), J(""), g("summary"), playSound(Hn===defaultSoundPack ? "start" : "notify");
     },
     aA = La({
       mutationFn: async () => {
-        if (!Q) throw Error("Nada para salvar.");
-        return Kg.saveAnalysis({
-          title: `${Q.white} × ${Q.black}`,
-          white: Q.white,
-          black: Q.black,
-          result: Q.result,
-          opening: `${Q.openingEco} ${Q.openingName}`.trim(),
-          accuracyWhite: Q.accuracy.w,
-          accuracyBlack: Q.accuracy.b,
-          payload: JSON.stringify(Q)
-        });
+        if(!Q)throw Error("Nada para salvar.");
+        return historySave(Q);
       },
-      onSuccess: () => {
-        u("Análise salva no histórico ✓"), A.invalidateQueries({
-          queryKey: ["analyses"]
-        });
+      onSuccess: saved => {
+        setSavedState({id:saved.id,reused:false});u(saved.duplicate?"Esta análise já estava salva.":"Análise salva no histórico ✓");
+        void A.invalidateQueries({queryKey:["analyses"]});
       },
-      onError: O => u(qv(O, "Não foi possível salvar agora."))
+      onError: error => {setSavedState({error:true});u(historyStorageError(error));}
     }),
     BA = async () => {
       if (!Q) return;
@@ -241,7 +263,7 @@ function Application() {
               marginLeft: "5px",
               opacity: 0.7
             },
-            children: "1.5"
+            children: "1.6"
           })]
         })]
       }), G.jsxs("nav", {
@@ -273,6 +295,8 @@ function Application() {
       settings: t,
       setSettings: s,
       onAnalyze: () => void b(f),
+      onProfile:()=>navigate("profile"),
+      importPref,onImportPrefUsed:()=>setImportPref(null),
       onDemo: K,
       onFile: O => void O.text().then(EA => {
         w(EA), b(EA);
@@ -296,7 +320,7 @@ function Application() {
           size: 36
         }), G.jsxs("p", {
           className: "mt-3 text-xl font-black",
-          children: [a.phase==="verify"?"Comparando alternativas… ":a.phase==="refine"?"Conferindo lances críticos… ":"Analisando… ", Math.round(a.done / Math.max(1, a.total) * 100), "%"]
+          children: a.phase==="lookup"?"Procurando análise no histórico…":a.phase==="save"?"Salvando análise…":[a.phase==="verify"?"Comparando alternativas… ":a.phase==="refine"?"Conferindo lances críticos… ":"Analisando… ", Math.round(a.done / Math.max(1, a.total) * 100), "%"]
         }), G.jsxs("p", {
           className: "mt-1 text-sm text-[var(--dim)]",
           children: ["Stockfish 19 no seu aparelho · posição ", a.done, " de ", a.total, " · modo ", SC[t.mode].label, G.jsx("span", {
@@ -342,12 +366,22 @@ function Application() {
         }
       }), G.jsxs("div", {
         className: "mx-auto -mt-36 mb-44 flex w-full max-w-2xl flex-wrap justify-center gap-2 px-4",
-        children: [G.jsx("button", {
+        children: [savedState?.id?G.jsx("button",{
+          type:"button",onClick:()=>navigate("history"),className:"rounded-full bg-[#3d3a37] px-4 py-2 font-bold",
+          children:"Ver histórico ✓"
+        }):G.jsx("button", {
           type: "button",
           onClick: () => aA.mutate(),
           disabled: aA.isPending,
           className: "rounded-full bg-[#3d3a37] px-4 py-2 font-bold disabled:opacity-50",
           children: aA.isPending ? "Salvando…" : "Salvar no histórico"
+        }), Q.modeLabel!=="Demonstração"&&G.jsx("button",{
+          type:"button",onClick:()=>{w(Q.pgn);void b(Q.pgn,{source:Q.historySource,white:Q.white,black:Q.black},true)},
+          className:"rounded-full bg-[#3d3a37] px-4 py-2 font-bold",children:"Reanalisar"
+        }), G.jsx("button",{
+          type:"button",onClick:()=>downloadHistoryJSON({format:"capivarovisk-backup",version:1,profile:historyEmptyProfile(),
+            analyses:[{createdAt:new Date().toISOString(),payload:JSON.stringify(Q)}]},"capivarovisk-analise.json"),
+          className:"rounded-full bg-[#3d3a37] px-4 py-2 font-bold",children:"Backup da análise"
         }), G.jsxs("button", {
           type: "button",
           onClick: () => downloadPgn(Q),
@@ -362,7 +396,7 @@ function Application() {
           children: "Copiar resumo"
         }), M && G.jsx("span", {
           role: "status",
-          className: "w-full text-center text-sm text-green-300",
+          className: "w-full text-center text-sm "+(savedState?.error?"text-red-300":"text-green-300"),
           children: M
         })]
       })]
@@ -376,9 +410,13 @@ function Application() {
       onBackToSummary: () => navStack.current.at(-1)==="summary" ? goBack() : navigate("summary"),
       onNewGame: () => g("home")
     }), B === "history" && G.jsx(HistoryView, {
-      onOpen: O => {
-        C(O), g("summary");
-      }
+      onOpen: (O,id) => {
+        C(O);w(O.pgn);J("");u("Análise aberta do histórico.");setSavedState(id?{id,reused:true}:null);g("summary");
+      },
+      onProfile:()=>navigate("profile")
+    }), B === "profile" && G.jsx(ProfileView,{
+      onHistory:()=>navigate("history"),
+      onImportGames:(source,username)=>{setImportPref({source,username});navigate("home")}
     }), B === "sources" && G.jsx(Credits, {}), B === "settings" && G.jsx(SettingsView, {
       settings: t,
       setSettings: s
@@ -408,12 +446,7 @@ function privacyLabel({
   return (bases ? "Bases e reforço em nuvem ativos. " : "Bases desligadas. Reforço em nuvem ativo. ") + "Posições, inclusive do meio-jogo, podem ser enviadas ao Lichess. Ajuste em Configurações.";
 }
 function Home(A) {
-  let [B, g] = DA.useState(() => {
-      try {
-        localStorage.removeItem("revisao-username");
-      } catch {}
-      return "";
-    }),
+  let [B,g]=DA.useState(()=>A.importPref?.username??""),
     [Q, C] = DA.useState(null),
     [f, w] = DA.useState(null),
     [e, D] = DA.useState(null),
@@ -435,6 +468,10 @@ function Home(A) {
         s(null), c(null);
       }
     };
+  const imported=DA.useRef(false);
+  DA.useEffect(()=>{
+    if(A.importPref&&!imported.current){imported.current=true;void i(A.importPref.source);A.onImportPrefUsed?.();}
+  },[]);
   return G.jsxs("main", {
     className: "mx-auto w-full max-w-2xl px-4 pb-16",
     children: [G.jsx("div", {
@@ -546,7 +583,8 @@ function Home(A) {
         children: [G.jsx(OD, {
           size: 20
         }), " Importar partidas recentes"]
-      }), G.jsx("p", {
+      }), G.jsx("button",{type:"button",className:"mt-2 w-full rounded-xl bg-[#3d3a37] px-3 py-2 font-bold",
+        onClick:A.onProfile,children:"Meu perfil e evolução"}), G.jsx("p", {
         className: "mt-1 text-sm text-[var(--dim)]",
         children: "Só o nome de usuário público — sem senha. A busca é feita direto do seu navegador nas APIs públicas do Chess.com e do Lichess, sem servidor no meio. Se falhar, a tela mostra o que a API respondeu e oferece as últimas partidas guardadas neste aparelho quando houver; colar o PGN acima continua funcionando sem rede. Do Chess.com vêm também as fotos de perfil dos dois jogadores; a API do Lichess não expõe foto, então partidas de lá ficam com a inicial."
       }), G.jsx("label", {
@@ -644,87 +682,56 @@ function Home(A) {
     })]
   });
 }
-function HistoryView({
-  onOpen: A
-}) {
-  let B = lQ(),
-    g = Co({
-      queryKey: ["analyses"],
-      queryFn: () => Kg.listAnalyses({
-        limit: 50
-      })
-    }),
-    [Q, C] = DA.useState(null),
-    f = La({
-      mutationFn: async a => Kg.deleteAnalysis({
-        id: a
-      }),
-      onSuccess: () => void B.invalidateQueries({
-        queryKey: ["analyses"]
-      })
-    }),
-    w = async a => {
-      C(a);
-      try {
-        let {
-          payload: c
-        } = await Kg.getAnalysis({
-          id: a
-        });
-        if (c) A(JSON.parse(c));
-      } finally {
-        C(null);
-      }
-    },
-    e = g.data?.analyses ?? [],
-    D = e.length ? e.reduce((a, c) => a + Math.max(c.accuracyWhite, c.accuracyBlack), 0) / e.length : null;
-  return G.jsxs("main", {
-    className: "mx-auto w-full max-w-2xl px-4 pb-16",
-    children: [G.jsx("h2", {
-      className: "pt-2 text-2xl font-black",
-      children: "Histórico"
-    }), g.isPending && G.jsx("p", {
-      className: "mt-4 text-[var(--dim)]",
-      children: "Carregando…"
-    }), g.error && G.jsx("p", {
-      className: "mt-4 text-red-300",
-      children: "Não foi possível carregar o histórico."
-    }), !g.isPending && e.length === 0 && G.jsx("p", {
-      className: "mt-4 rounded-2xl bg-[#272522] p-4",
-      children: "Nenhuma análise salva ainda neste navegador. Analise uma partida e toque em “Salvar no histórico” — fica guardada só neste aparelho, e dá para apagar quando quiser."
-    }), D !== null && e.length >= 2 && G.jsxs("p", {
-      className: "mt-3 rounded-2xl bg-[#272522] p-4",
-      children: [e.length, " partidas salvas · melhor precisão média por partida: ", G.jsxs("strong", {
-        children: [kB(D), "%"]
-      })]
-    }), G.jsx("ul", {
-      className: "mt-4 space-y-2",
-      children: e.map(a => G.jsxs("li", {
-        className: "flex items-center gap-2 rounded-2xl bg-[#272522] p-3",
-        children: [G.jsxs("button", {
-          type: "button",
-          onClick: () => void w(a.id),
-          disabled: Q === a.id,
-          className: "min-w-0 flex-1 text-left",
-          children: [G.jsxs("span", {
-            className: "block truncate font-bold",
-            children: [a.title, " · ", a.result]
-          }), G.jsxs("span", {
-            className: "block truncate text-sm text-[var(--dim)]",
-            children: [a.opening, " · precisão ", kB(a.accuracyWhite), " × ", kB(a.accuracyBlack), " ·", " ", new Date(a.createdAt).toLocaleDateString("pt-BR")]
-          })]
-        }), G.jsx("button", {
-          type: "button",
-          "aria-label": `Apagar análise ${a.title}`,
-          onClick: () => f.mutate(a.id),
-          className: "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#3d3a37]",
-          children: G.jsx(Qa, {
-            size: 18
-          })
-        })]
-      }, a.id))
-    })]
-  });
+function HistoryView({onOpen,onProfile}){
+  const query=lQ(),q=Co({queryKey:["analyses"],queryFn:()=>Kg.listAnalyses(),retry:false});
+  const [selected,setSelected]=DA.useState(null),[filter,setFilter]=DA.useState(""),[limit,setLimit]=DA.useState(30),
+    [message,setMessage]=DA.useState(""),[confirmDelete,setConfirmDelete]=DA.useState(null);
+  const rows=q.data?.analyses??[];
+  const filtered=rows.filter(row=>[row.title,row.opening,row.white,row.black,row.result].join(" ").toLowerCase().includes(filter.trim().toLowerCase()));
+  async function open(row){
+    setSelected(row.id);setMessage("");
+    try{
+      const payload=await historyGet(row.id);
+      if(!payload)throw Error("Análise não encontrada.");
+      onOpen(readHistoryReview(payload),row.id);
+    }catch(error){setMessage(error.message??"Não consegui abrir a análise.")}
+    finally{setSelected(null);}
+  }
+  async function remove(id){
+    try{await historyDelete(id);setConfirmDelete(null);await query.invalidateQueries({queryKey:["analyses"]});setMessage("");}
+    catch(error){setMessage(historyStorageError(error));}
+  }
+  return G.jsxs("main",{className:"mx-auto w-full max-w-2xl px-4 pb-16",children:[
+    G.jsx("h2",{className:"pt-2 text-2xl font-black",children:"Histórico"}),
+    G.jsxs("div",{className:"cap-history-toolbar",children:[
+      G.jsx("button",{type:"button",onClick:onProfile,className:profileButton,children:"Meu perfil e backup"}),
+      G.jsx("input",{type:"search",value:filter,placeholder:"Buscar jogador ou abertura","aria-label":"Buscar no histórico",
+        className:profileInput,onChange:e=>{setFilter(e.target.value);setLimit(30)}})
+    ]}),
+    G.jsx("p",{className:"mt-2 text-sm text-[var(--dim)]",children:q.isPending?"Carregando…":rows.length+" análises neste navegador. Faça backups regularmente."}),
+    q.error&&G.jsxs("div",{role:"alert",className:"mt-4 rounded-2xl bg-[#272522] p-4 text-red-300",children:[
+      historyStorageError(q.error),G.jsx("button",{type:"button",onClick:onProfile,className:profileButton,children:"Opções de backup"})
+    ]}),
+    !q.isPending&&!q.error&&rows.length===0&&G.jsx("p",{className:"mt-4 rounded-2xl bg-[#272522] p-4",children:"Nenhuma análise salva ainda. As próximas partidas serão salvas automaticamente, salvo se você desligar essa opção em Configurações."}),
+    rows.length>0&&filtered.length===0&&G.jsx("p",{className:"mt-4 text-sm text-[var(--dim)]",children:"Nenhuma partida corresponde à busca."}),
+    G.jsx("ul",{className:"mt-4 space-y-2",children:filtered.slice(0,limit).map(row=>G.jsxs("li",{
+      className:"flex items-center gap-2 rounded-2xl bg-[#272522] p-3",children:[
+        G.jsxs("button",{type:"button",onClick:()=>void open(row),disabled:selected!==null,className:"min-w-0 flex-1 text-left",children:[
+          G.jsx("span",{className:"block truncate font-bold",children:row.title+" · "+row.result}),
+          G.jsx("span",{className:"block truncate text-sm text-[var(--dim)]",children:row.opening+" · precisão "+kB(row.accuracyWhite)+" × "+kB(row.accuracyBlack)}),
+          G.jsx("span",{className:"block text-xs text-[var(--dim)]",children:new Date(row.createdAt).toLocaleDateString("pt-BR")+" · "+(row.mode||"")+" · método "+row.methodology})
+        ]}),
+        confirmDelete===row.id?G.jsxs("div",{className:"flex flex-col gap-1",children:[
+          G.jsx("button",{type:"button",className:"rounded-xl bg-[#b33b31] px-3 py-2 font-bold",onClick:()=>void remove(row.id),children:"Apagar"}),
+          G.jsx("button",{type:"button",className:"rounded-xl bg-[#3d3a37] px-3 py-2",onClick:()=>setConfirmDelete(null),children:"Cancelar"})
+        ]}):G.jsx("button",{type:"button","aria-label":"Apagar análise "+row.title,onClick:()=>setConfirmDelete(row.id),
+          className:"flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#3d3a37]",children:G.jsx(Qa,{size:18})})
+      ]
+    },row.id))}),
+    limit<filtered.length&&G.jsx("button",{type:"button",className:"mt-4 w-full rounded-xl bg-[#3d3a37] py-3 font-bold",
+      onClick:()=>setLimit(n=>n+30),children:"Mostrar mais ("+(filtered.length-limit)+")"}),
+    message&&G.jsx("p",{role:"alert",className:"mt-2 text-red-300",children:message})
+  ]});
 }
 function SettingsView({
   settings: A,
@@ -828,7 +835,10 @@ function SettingsView({
         },
         className: "mt-2 w-32 rounded-xl border border-white/10 bg-[#21201d] px-3 py-2.5 font-bold text-white"
       })]
-    }), G.jsxs("div", {
+    }), G.jsxs("div",{className:"rounded-2xl bg-[#272522] p-4",children:[
+      a("Salvar análises automaticamente",A.autoSave!==false,value=>B({...A,autoSave:value}),"Salvar análises automaticamente"),
+      G.jsx("p",{className:"mt-2 text-sm text-[var(--dim)]",children:"O histórico fica neste navegador. Use Meu perfil e backup para exportar as avaliações. Desligar esta opção não apaga nenhuma análise."})
+    ]}), G.jsxs("div", {
       className: "rounded-2xl bg-[#272522] p-4",
       children: [G.jsx("p", {
         className: "font-bold",
@@ -1014,7 +1024,7 @@ function Credits() {
         body: "Os selos das 11 categorias são desenhos vetoriais próprios, nas cores das classificações do Chess.com (mão de “legal” branca no Ótimo, livro branco no Livro, estrela no Melhor) — nenhum emoji do sistema, então aparecem iguais em qualquer aparelho. O cartão de lance brilhante/excelente é gerado no seu aparelho (canvas, PNG 1200×630) com o tabuleiro da posição e “Capivarovisk” no rodapé; compartilhar usa a folha do sistema quando disponível, com baixar/copiar como alternativas. Nada é enviado a servidor nenhum."
       }, {
         title: "Privacidade",
-        body: "Esta página não tem servidor: é um único arquivo HTML e tudo roda no seu aparelho. Análise 100% local por padrão — colar o PGN e analisar não sai do aparelho. Rede só no que você pede, direto do seu navegador: importar partidas, buscar fotos de perfil e, com “bases públicas” ligado, consultar posições de abertura/final (FEN) no Lichess. O reforço em nuvem é independente e também pode enviar posições de meio-jogo ao Lichess quando ativado. O histórico só salva quando você manda, fica no armazenamento deste navegador (localStorage) e pode ser apagado item a item."
+        body: "Esta página não tem servidor: é um único arquivo HTML e tudo roda no seu aparelho. Análise 100% local por padrão — colar o PGN e analisar não sai do aparelho. Rede só no que você pede, direto do seu navegador: importar partidas, buscar fotos de perfil e, com “bases públicas” ligado, consultar posições de abertura/final (FEN) no Lichess. O reforço em nuvem é independente e também pode enviar posições de meio-jogo ao Lichess quando ativado. Perfil e histórico ficam em IndexedDB neste navegador, com salvamento automático opcional. Não há login nem sincronização em nuvem. É possível exportar um backup JSON com as avaliações completas e apagar análises individualmente."
       }].map(B => G.jsxs("section", {
         className: "rounded-2xl bg-[#272522] p-4",
         children: [G.jsx("h3", {

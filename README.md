@@ -2,7 +2,7 @@
 
 <img src="og.jpg" alt="Capivarovisk — capivara treinadora de óculos e cachecol verde ao lado de um tabuleiro de xadrez" width="820">
 
-# Capivarovisk 1.5
+# Capivarovisk 1.6
 
 **Revisão de partidas de xadrez com classificação de lances, precisão e uma treinadora capivara.**
 
@@ -24,9 +24,33 @@ Grátis, sem cadastro e sem instalar nada. A análise roda no seu próprio apare
 - **Revisão guiada lance a lance**, com tabuleiro grande e fixo, barra de avaliação, seta do lance da máquina, sons de madeira, tela cheia e lista de lances clicável.
 - **Compartilhe seu lance brilhante**: gera um cartão-imagem com o tabuleiro, seu nome e o selo `!!` para mandar no WhatsApp, Instagram e onde mais quiser.
 - **Cole um PGN**, envie um arquivo `.pgn` ou abra a partida de exemplo (Jogo da Ópera, Morphy, 1858) já analisada, sem rede.
-- **Histórico local** das análises no seu aparelho e exportação do PGN anotado.
+- **Perfil e histórico local** com salvamento automático, armazenamento IndexedDB, estatísticas pessoais, backup JSON e exportação do PGN anotado.
 - **Bases públicas do Lichess opcionais** (explorador de aberturas, tablebase de finais e avaliação em nuvem), desligadas por padrão. Para analisar sem enviar posições, mantenha desligados tanto as bases públicas quanto o reforço em nuvem.
 
+
+## Versão 1.6 — perfil, histórico e evolução
+
+Acesse **Meu perfil e evolução** na tela inicial ou **Meu perfil e backup** no histórico.
+
+- **Perfil local:** nome, foto PNG/JPEG/WebP, rating informado e nomes públicos do Chess.com e Lichess. Os nomes ajudam a importar partidas e identificar o lado do jogador; não são contas autenticadas, e não alteram o rating de análise configurado.
+- **Salvamento automático:** análises concluídas são salvas em IndexedDB (há opção para desligar em Configurações). A demonstração não é salva automaticamente. Sem limite artificial de 50 avaliações; o histórico é pesquisável e carrega mais itens sob demanda. A capacidade real depende do navegador.
+- **Migração:** os registros válidos do histórico anterior são copiados exatamente, incluindo posições, variantes, comentários, avaliações e precisão, em uma transação. A origem antiga permanece como cópia de recuperação, e registros não convertidos são informados. Itens apagados do histórico novo não reaparecem na próxima visita. O usuário pode baixar a cópia original pelo painel de backup.
+- **Partidas já analisadas:** PGNs com a mesma identidade (metadados, posição inicial e lances da linha principal) e profundidade selecionada podem reabrir a avaliação salva; o botão Reanalisar permite recalcular. Análises diferentes da mesma partida são preservadas; o salvamento e a importação evitam duplicatas exatas.
+- **Meu desempenho:** precisão média, brancas/pretas, resultados, categorias, abertura mais jogada, proporção de erros graves por área e últimas partidas. Só contam os jogos em que é possível identificar o lado do perfil, usando a análise mais recente de cada partida. Dados de metodologias diferentes podem não ser diretamente comparáveis.
+- **Backup e restauração:** exporte o perfil, foto e avaliações completas para um JSON. Importe em outro navegador ou dispositivo, mesclando sem apagar o histórico existente e escolhendo se deseja restaurar também o perfil. Arquivos inválidos são rejeitados antes de inserir dados. Há também backup individual no resumo. Os temas, peças, sons personalizados, preferências e cache da engine não integram esse backup.
+- **Privacidade e custo:** não há login, sincronização automática entre dispositivos, servidor novo ou serviço pago. Apagar os dados do navegador pode apagar o perfil e o histórico; guarde backups em outro local. As análises e preferências continuam locais.
+
+O motor, as categorias, as peças, os sons e o tabuleiro da 1.5 foram mantidos.
+
+### Verificação da versão 1.6
+
+```sh
+node tools/build.cjs
+node --test tests/*.cjs
+node tools/build.cjs --check
+```
+
+A suíte Node.js inclui testes com o Stockfish real e os testes de identidade, validação de backup, migração, perfil e estatísticas. Há também um teste de integração com IndexedDB real no navegador. Para executá-lo com uma instância Chromium de teste e depuração remota, prepare uma página temporária com `node tools/storage-browser.mjs --prepare=storage-test.html`, sirva a pasta em localhost, abra a página nessa instância (porta CDP 9222) e rode `node tools/storage-browser.mjs`. Use uma origem local de teste isolada: o teste reinicializa apenas o armazenamento dessa origem. Em um navegador antigo sem WebAssembly SIMD, `--mock-engine=true` permite testar o fluxo de salvamento sem usar a engine naquele navegador; a engine real segue coberta pela suíte Node.
 
 ## Versão 1.5 — análise verificável
 
@@ -143,11 +167,11 @@ Funciona no celular e no computador. No desktop, a revisão tem tabuleiro grande
 
 ## Privacidade
 
-- Nenhuma conta, nenhum cadastro, nenhuma senha.
+- Perfil local sem conta autenticada, cadastro remoto ou senha.
 - A análise com Stockfish roda **no seu aparelho**; seu PGN não é enviado para servidor nenhum.
 - A importação consulta as APIs públicas do Chess.com e do Lichess direto do seu navegador.
 - Há duas opções independentes do Lichess. **Bases públicas** envia posições de abertura e final. **Reforço em nuvem** também pode enviar posições do meio-jogo. Ambas ficam desativadas por padrão.
-- O histórico fica salvo só no seu navegador.
+- O perfil e o histórico são armazenados em IndexedDB neste navegador, com backup JSON manual e salvamento automático opcional.
 
 ## Executar e desenvolver
 
@@ -159,7 +183,7 @@ Com Node.js 22 ou superior, execute na raiz do projeto, sem instalar dependênci
 
 ```sh
 node tools/build.cjs
-node --test tests/revisao.cjs
+node --test tests/*.cjs
 node tools/build.cjs --check
 ```
 
