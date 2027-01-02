@@ -399,15 +399,15 @@ function EvalBar({
     e = C ? "#" : g === "draw" ? "0,0" : B !== null ? `M${Math.abs(B)}` : Math.abs((A ?? 0) / 100).toFixed(1).replace(".", ","),
     D = g === "white-mate" ? "Xeque-mate das brancas" : g === "black-mate" ? "Xeque-mate das pretas" : g === "draw" ? "Empate" : `Avaliação ${e}`;
   return bA.jsxs("div", {
-    className: "relative w-6 shrink-0 overflow-hidden rounded-md bg-[#3a3a3a] shadow-inner",
+    className: `relative w-6 shrink-0 overflow-hidden rounded-md shadow-inner ${Q === "b" ? "bg-[#f5f5f5]" : "bg-[#3a3a3a]"}`,
     "aria-label": D,
     children: [bA.jsx("div", {
-      className: "absolute bottom-0 left-0 right-0 bg-[#f5f5f5] transition-all duration-500",
+      className: `absolute bottom-0 left-0 right-0 transition-all duration-500 ${Q === "b" ? "bg-[#3a3a3a]" : "bg-[#f5f5f5]"}`,
       style: {
         height: `${w}%`
       }
     }), bA.jsx("span", {
-      className: `absolute left-0 right-0 text-center text-[10px] font-bold ${w > 55 ? "bottom-1 text-neutral-800" : "top-1 text-white"}`,
+      className: `absolute left-0 right-0 text-center text-[10px] font-bold ${w > 55 ? "bottom-1" : "top-1"} ${(w > 55) === (Q !== "b") ? "text-neutral-800" : "text-white"}`,
       children: e
     })]
   });
