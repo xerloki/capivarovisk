@@ -13,7 +13,8 @@ var sp = {
   pieceThemeVersion: 142,
   bgTheme: "padrao",
   defaultRating: 1500,
-  autoSave:true
+  autoSave:true,
+  usageStats:true
 };
 function uj() {
   try {
@@ -76,6 +77,7 @@ function Application() {
       s(old=>old.pieceSet==="local" ? {...old,pieceSet:hasLocalPieces()?"local":sp.pieceSet} : old);
     });
   }, []);
+  DA.useEffect(() => {usageAnalytics.setEnabled(t.usageStats!==false);}, [t.usageStats]);
   DA.useEffect(() => {
     try{localStorage.setItem("revisao-settings", JSON.stringify(t));}catch{}
   }, [t]), DA.useEffect(() => {
@@ -143,6 +145,7 @@ function Application() {
             C(review);setSavedState({id:existing.id,reused:true});
             u("Análise já salva — aberta sem repetir o Stockfish.");
             g("summary");playSound("end");
+            usageAnalytics.track("analise-reaberta");
             return;
           }
         }
@@ -179,6 +182,7 @@ function Application() {
         }else u("Salvamento automático desativado.");
         C(result);
         g("summary");
+        usageAnalytics.track("analise-concluida");
         playSound("end", {fallback: result.result === "1/2-1/2" ? "draw" : "notify"});
       } catch (error) {
         if (y.current !== run) return;
@@ -217,14 +221,17 @@ function Application() {
             files: [EA],
             title: gC
           }), J("");
+          usageAnalytics.track("compartilhamento");
           return;
         }
         let CB = URL.createObjectURL(O),
           pA = document.createElement("a");
         pA.href = CB, pA.download = "revisao-da-partida.png", pA.click(), URL.revokeObjectURL(CB), J("Imagem-resumo baixada ✓");
+        usageAnalytics.track("exportacao-compartilhavel");
       } catch {
         try {
           await navigator.clipboard.writeText(ip(Q)), J("Resumo copiado ✓");
+          usageAnalytics.track("exportacao-compartilhavel");
         } catch {
           J("Não foi possível compartilhar neste aparelho.");
         }
@@ -266,7 +273,7 @@ function Application() {
               marginLeft: "5px",
               opacity: 0.7
             },
-            children: "1.6.10"
+            children: "1.6.11"
           })]
         })]
       }), G.jsxs("nav", {
@@ -299,6 +306,7 @@ function Application() {
       setSettings: s,
       onAnalyze: () => void b(f),
       onProfile:()=>navigate("profile"),
+      onSettings:()=>navigate("settings"),
       importPref,onImportPrefUsed:()=>setImportPref(null),
       onDemo: K,
       onFile: O => void O.text().then(EA => {
@@ -306,6 +314,8 @@ function Application() {
       }),
       fileRef: v,
       onImportPgn: O => {
+        if(O.source==="chesscom")usageAnalytics.track("importacao-chesscom");
+        else if(O.source==="lichess")usageAnalytics.track("importacao-lichess");
         w(O.pgn), b(O.pgn, {
           source: O.source,
           white: O.white,
@@ -395,7 +405,7 @@ function Application() {
           }), " PGN anotado"]
         }), G.jsx("button", {
           type: "button",
-          onClick: () => void navigator.clipboard.writeText(ip(Q)).then(() => u("Resumo copiado ✓")),
+          onClick: () => void navigator.clipboard.writeText(ip(Q)).then(() => {u("Resumo copiado ✓");usageAnalytics.track("exportacao-compartilhavel");}),
           className: "rounded-full bg-[#3d3a37] px-4 py-2 font-bold",
           children: "Copiar resumo"
         }), M && G.jsx("span", {
@@ -415,7 +425,7 @@ function Application() {
       onNewGame: () => g("home")
     }), B === "history" && G.jsx(HistoryView, {
       onOpen: (O,id) => {
-        C(O);w(O.pgn);J("");u("Análise aberta do histórico.");setSavedState(id?{id,reused:true}:null);g("summary");
+        C(O);w(O.pgn);J("");u("Análise aberta do histórico.");setSavedState(id?{id,reused:true}:null);g("summary");usageAnalytics.track("analise-reaberta");
       },
       onProfile:()=>navigate("profile")
     }), B === "profile" && G.jsx(ProfileView,{
@@ -670,7 +680,7 @@ function Home(A) {
       },
       children: [G.jsx("p", {
         children: "© 2026 Nazareno Santos — Todos os direitos reservados."
-      }), G.jsxs("p", {
+      }), USAGE_ACCOUNT && G.jsx("button",{type:"button",onClick:A.onSettings,className:"underline",children:"Privacidade e estatísticas de uso"}), G.jsxs("p", {
         children: ["Contato: ", G.jsx("a", {
           href: "https://www.instagram.com/nazareno.rar",
           target: "_blank",
@@ -772,7 +782,7 @@ function SettingsView({
     children: [G.jsx("h2", {
       className: "pt-2 text-2xl font-black",
       children: "Configurações"
-    }), G.jsx("button", {
+    }), USAGE_ACCOUNT && a("Estatísticas de uso", A.usageStats!==false, value=>{usageAnalytics.setEnabled(value);B({...A,usageStats:value});}, "Contagem de acessos e ações pelo GoatCounter, sem cookies ou dados das partidas. Desative para não participar. Respeita os sinais de privacidade do navegador."), G.jsx("button", {
       type: "button",
       className: "rounded-xl bg-[#3d3a37] px-4 py-3 font-bold",
       onClick: () => {
@@ -1018,7 +1028,7 @@ function Credits() {
         body: "Os selos das 10 categorias são desenhos vetoriais próprios, com símbolos de notação enxadrística e ícones de avaliação. O cartão de lance brilhante/excelente é gerado no seu aparelho (canvas, PNG 1200×630) com o tabuleiro da posição e “Capivarovisk” no rodapé; compartilhar usa a folha do sistema quando disponível, com baixar/copiar como alternativas. Nada é enviado a servidor nenhum."
       }, {
         title: "Privacidade",
-        body: "Esta página não tem servidor: é um único arquivo HTML e tudo roda no seu aparelho. Análise 100% local por padrão — colar o PGN e analisar não sai do aparelho. Rede só no que você pede, direto do seu navegador: importar partidas, buscar fotos de perfil e, com “bases públicas” ligado, consultar posições de abertura/final (FEN) no Lichess. O reforço em nuvem é independente e também pode enviar posições de meio-jogo ao Lichess quando ativado. Perfil e histórico ficam em IndexedDB neste navegador, com salvamento automático opcional. Não há login nem sincronização em nuvem. É possível exportar um backup JSON com as avaliações completas e apagar análises individualmente."
+        body: "Esta página não tem servidor: é um único arquivo HTML e tudo roda no seu aparelho. Análise 100% local por padrão — colar o PGN e analisar não sai do aparelho. Rede para os serviços opcionais, direto do seu navegador: importar partidas, buscar fotos de perfil e, com “bases públicas” ligado, consultar posições de abertura/final (FEN) no Lichess. O reforço em nuvem é independente e também pode enviar posições de meio-jogo ao Lichess quando ativado. Perfil e histórico ficam em IndexedDB neste navegador, com salvamento automático opcional. Não há login nem sincronização em nuvem. É possível exportar um backup JSON com as avaliações completas e apagar análises individualmente." + (USAGE_ACCOUNT ? " A versão publicada envia contagens de visitas e ações ao GoatCounter, sem cookies, PGN, FEN, nomes ou resultados. O serviço recebe dados técnicos da conexão (como IP e navegador) para estatísticas agregadas. Desative em Configurações → Estatísticas de uso. Não há envio no arquivo local, e sinais Do Not Track e Global Privacy Control são respeitados." : "")
       }].map(B => G.jsxs("section", {
         className: "rounded-2xl bg-[#272522] p-4",
         children: [G.jsx("h3", {

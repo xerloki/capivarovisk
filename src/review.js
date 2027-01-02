@@ -136,6 +136,7 @@ function ReviewPage({
           title: Fa(L),
           text: `${L.moveNumber}${L.color === "w" ? "." : "..."} ${L.sanPt} — ${Fa(L)}`
         }), yA("");
+        usageAnalytics.track("compartilhamento");
       } catch (P) {
         if (P instanceof DOMException && P.name === "AbortError") return;
         yA("O compartilhamento não abriu aqui — baixe ou copie a imagem.");
@@ -145,6 +146,7 @@ function ReviewPage({
       if (!EA || !L) return;
       let P = document.createElement("a");
       P.href = EA, P.download = Tv(L), P.click(), yA("Imagem baixada ✓");
+      usageAnalytics.track("exportacao-compartilhavel");
     },
     Ne = async () => {
       if (!wA) return;
@@ -152,6 +154,7 @@ function ReviewPage({
         await navigator.clipboard.write([new ClipboardItem({
           "image/png": wA
         })]), yA("Imagem copiada ✓");
+        usageAnalytics.track("exportacao-compartilhavel");
       } catch {
         yA("Copiar imagem não é suportado aqui — baixe o PNG.");
       }

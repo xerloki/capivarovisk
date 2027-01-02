@@ -2,7 +2,7 @@
 
 <img src="og.jpg" alt="Capivarovisk — capivara treinadora de óculos e cachecol verde ao lado de um tabuleiro de xadrez" width="820">
 
-# Capivarovisk 1.6.10
+# Capivarovisk 1.6.11
 
 **Revisão de partidas de xadrez com classificação de lances, precisão e uma treinadora capivara.**
 
@@ -27,6 +27,14 @@ Grátis, sem cadastro e sem instalar nada. A análise roda no seu próprio apare
 - **Perfil e histórico local** com salvamento automático, armazenamento IndexedDB, estatísticas pessoais, backup JSON e exportação do PGN anotado.
 - **Bases públicas do Lichess opcionais** (explorador de aberturas, tablebase de finais e avaliação em nuvem), desligadas por padrão. Para analisar sem enviar posições, mantenha desligados tanto as bases públicas quanto o reforço em nuvem.
 
+
+## Versão 1.6.11 — estatísticas de uso
+
+- A instância pública no GitHub Pages contabiliza visitas e eventos agregados no [GoatCounter](https://www.goatcounter.com/) gratuito. Não carrega scripts externos, não envia PGNs, FENs, nomes, resultados ou conteúdo dos cartões, nem usa cookies para o contador.
+- Eventos: análise concluída pelo Stockfish, análise reaberta do histórico, seleção de partida importada de cada plataforma, compartilhamento pelo sistema e exportação/cópia de resumo ou cartão. Análise cancelada, erro e demonstração não contam como análise concluída; reanálises reais contam novamente. Download indica solicitação, não recebimento do arquivo. Compartilhamento indica sucesso reportado pelo sistema, não recebimento por terceiros.
+- Desative em **Configurações → Estatísticas de uso**. Do Not Track e Global Privacy Control, uso offline/arquivo local, localhost, iframe e automação ficam fora da contagem. Não há fila de eventos nem tentativa de contornar bloqueadores. Visitas são estimativas; não há reconstrução retroativa de acessos.
+- Painel do responsável: [capivarovisk.goatcounter.com](https://capivarovisk.goatcounter.com/). Mantenha o painel privado. Para não contar seus acessos, desligue as estatísticas no seu navegador (ou use o filtro de IP no painel). O código usa apenas o endpoint público `/count`; nunca inclua chaves ou senhas.
+- O algoritmo, histórico, sons e tabuleiro não mudaram.
 
 ## Versão 1.6.10 — manutenção, licenças e estabilidade
 
@@ -217,6 +225,7 @@ Funciona no celular e no computador. No desktop, a revisão tem tabuleiro grande
 - A importação consulta as APIs públicas do Chess.com e do Lichess direto do seu navegador.
 - Há duas opções independentes do Lichess. **Bases públicas** envia posições de abertura e final. **Reforço em nuvem** também pode enviar posições do meio-jogo. Ambas ficam desativadas por padrão.
 - O perfil e o histórico são armazenados em IndexedDB neste navegador, com backup JSON manual e salvamento automático opcional.
+- A versão publicada usa o GoatCounter para contagens agregadas de visitas e ações, sem cookies ou dados das partidas. O serviço recebe dados técnicos da conexão (IP e navegador); apenas a origem do site referenciador (sem caminho/parâmetros) e a largura aproximada da tela podem acompanhar a visita. Veja a [política de privacidade do GoatCounter](https://www.goatcounter.com/privacy). É possível desativar em Configurações; offline não envia nem acumula eventos.
 
 ## Executar e desenvolver
 
