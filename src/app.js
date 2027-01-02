@@ -42,6 +42,14 @@ function rememberScreen(stack, previous, target) {
   else if (previous !== target && previous !== "analyzing" && stack.at(-1) !== previous)
     stack.push(previous);
 }
+// A perspectiva pertence à importação atual; não altera a análise armazenada.
+function importPerspective(review, players) {
+  const owner = typeof players?.owner === "string" ? players.owner.trim().toLowerCase() : "";
+  if(!owner) return review;
+  const normalized = value => typeof value === "string" ? value.trim().toLowerCase() : "";
+  const side = normalized(players.white) === owner ? "w" : normalized(players.black) === owner ? "b" : null;
+  return side ? {...review, ownerColor:side} : review;
+}
 function Application() {
   let A = lQ(),
     [B, g] = DA.useState("home"),
@@ -131,7 +139,7 @@ function Application() {
           }catch{}
           if(y.current!==run)return;
           if(payload){
-            const review=readHistoryReview(payload);
+            const review=importPerspective(readHistoryReview(payload),players);
             C(review);setSavedState({id:existing.id,reused:true});
             u("Análise já salva — aberta sem repetir o Stockfish.");
             g("summary");playSound("end");
@@ -141,7 +149,7 @@ function Application() {
         const photos = players?.source === "chesscom" ? lookupAvatars(players.white??"", players.black??"", run.signal) : Promise.resolve({
           whiteAvatar: null,blackAvatar: null
         });
-        const result = await analyzeGame(pgn, {
+        let result = await analyzeGame(pgn, {
           ...t,
           signal: run.signal,
           onProgress: (done, total, phase) => {
@@ -156,10 +164,7 @@ function Application() {
         result.whiteAvatar = avatars.whiteAvatar;
         result.blackAvatar = avatars.blackAvatar;
         if(players?.source)result.historySource=players.source;
-        if(players?.owner){
-          const own=players.owner.trim().toLowerCase();
-          result.ownerColor = (players.white??"").trim().toLowerCase()===own ? "w" : (players.black??"").trim().toLowerCase()===own ? "b" : result.ownerColor;
-        }
+        result=importPerspective(result,players);
         if(t.autoSave!==false){
           c({done:1,total:1,phase:"save"});
           try{
@@ -261,7 +266,7 @@ function Application() {
               marginLeft: "5px",
               opacity: 0.7
             },
-            children: "1.6.9"
+            children: "1.6.10"
           })]
         })]
       }), G.jsxs("nav", {
@@ -923,7 +928,7 @@ function SettingsView({
         children: "Pacote de sons"
       }), G.jsx("p", {
         className: "text-sm text-[var(--dim)]",
-        children: "Default usa os arquivos MP3. Madeira clássica é o som da versão 1.1."
+        children: "Os quatro pacotes são sintetizados no seu aparelho."
       }), G.jsx("div", {
         className: "mt-2 flex flex-wrap gap-2",
         children: [["madeira", "Madeira oca"], ["classica", "Madeira clássica"], ["seca", "Seca e grave"], ["torneio", "Torneio"]].map(([c, o]) => G.jsx("button", {
@@ -969,22 +974,22 @@ function Credits() {
       children: "Fontes e créditos"
     }), G.jsx("p", {
       className: "mt-1 text-sm text-[var(--dim)]",
-      children: "Ferramenta independente, feita com componentes abertos. Sem marca, peças, sons ou código do Chess.com."
+      children: "Ferramenta independente. Não afiliada ao Chess.com, ao Lichess ou ao Stockfish."
     }), G.jsx("div", {
       className: "mt-4 space-y-3",
       children: [{
         title: "Engine",
-        body: "Stockfish 19 lite (WASM, single-thread) rodando em Web Workers no seu aparelho — projeto Stockfish, licença GPLv3. Seu PGN não sai do aparelho para a análise. Posições perto de um corte de categoria e candidatos a lance especial ganham uma segunda análise; buscas direcionadas comparam o lance jogado e a alternativa da máquina."
+        body: "Stockfish 19 lite (WASM, single-thread), distribuído por Stockfish.js sob GPLv3, com créditos aos autores do Stockfish, Nathan Rugg e Chess.com, LLC. Roda no seu aparelho. A origem, o código-fonte e as licenças completas estão no registro de componentes."
       }, {
         title: "Regras e PGN",
-        body: "chess.js (licença MIT) para ler o PGN, validar lances e gerar posições."
+        body: "chess.js (BSD-2-Clause) para ler o PGN, validar lances e gerar posições."
       }, {
         title: "Classificação do Capivarovisk",
         body: "O Stockfish estima as melhores continuações. O Capivarovisk converte a avaliação em pontos esperados conforme o rating e mede a perda de cada lance. Os limites de Ótimo, Bom, Imprecisão e Erro são 0,03, 0,05, 0,10 e 0,20. Acima disso, Capivarada. Um lance forçado ou a primeira escolha do motor tem perda zero. Comparamos o lance jogado e o melhor na mesma posição e profundidade quando possível; alternativas até 0,10 peão podem empatar. Quando essa comparação não é possível, a classificação é provisória. Os critérios são próprios e podem divergir de outras plataformas.",
         link: ["Help Center do Chess.com — como os lances são classificados", "https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc"]
       }, {
         title: "Lances especiais",
-        body: "Brilhante !!: melhor/quase melhor confirmado, com sacrifício real de peça (troca estática baseada em capturas legais), sem já estar completamente ganho sem ele e sem ficar pior depois; recaptura, promoção e saída de xeque não contam. Excelente !: melhor lance e crítico — única opção que segura ou muda o resultado esperado.",
+        body: "Brilhante !!: lance de alta qualidade verificada com sacrifício correto ou oferta que força mate se aceita; também há condições estritas para subpromoções e ideias silenciosas decisivas. Excelente !: melhor lance crítico. Os critérios são próprios e ajustados pelo rating.",
         link: ["Guia das classificações de lance", "https://chessdock.com/learn/chess-com-move-classifications"]
       }, {
         title: "Precisão",
@@ -998,19 +1003,19 @@ function Credits() {
         body: "Tablebase Syzygy do Lichess (até 7 peças) para verdade absoluta em finais."
       }, {
         title: "Peças",
-        body: "Cburnett (padrão), de Colin M.L. Burnett, usada sob a licença BSD-3-Clause que o autor oferece na Wikimedia Commons. Chessnut, de Alexis Luengas, sob Apache License 2.0. Nenhuma peça do Chess.com é usada. Tabuleiro verde/creme padrão (#739552/#ebecd0) e fundo padrão #312e2b. Projeto independente, sem afiliação com o Chess.com."
+        body: "Cburnett (padrão), de Colin M. L. Burnett; a cópia exata do Lichess é distribuída sob GPL-2.0-or-later. Chessnut, de Alexis Luengas (Apache-2.0). Os SVGs incorporados foram conferidos com os arquivos de origem."
       }, {
         title: "Sons",
         body: "Todos os pacotes são sintetizados no navegador com Web Audio, gerados por código do próprio Capivarovisk. O padrão, Madeira oca, é criação do projeto e está sob CC0. Nenhum efeito sonoro do Chess.com é usado."
       }, {
         title: "Treinador",
-        body: "Mascote capivara original do Capivarovisk, criado para a ferramenta — capivara de óculos e cachecol verde, sem copiar o treinador do Chess.com nem o logo do Stockfish. Os comentários são gerados dos dados da análise (avaliação, motivos táticos detectados e linhas da engine)."
+        body: "Mascote capivara do Capivarovisk, criado para a ferramenta. Os comentários são gerados dos dados da análise (avaliação, motivos táticos detectados e linhas da engine)."
       }, {
         title: "Importação e fotos de perfil",
-        body: "APIs públicas do Chess.com e do Lichess, só com nome de usuário público, sem senha — e direto do seu navegador, sem servidor no meio: Chess.com pela lista de arquivos mensais (games/archives) e o mês mais recente; Lichess pelas partidas recentes em NDJSON (pgnInJson). As duas APIs liberam a leitura por qualquer site (CORS aberto), que é o que permite a importação funcionar direto aqui. Se a consulta falhar, a tela mostra o que a API respondeu (404 usuário não encontrado, 403 barrado, 429 limite de consultas) e oferece as últimas partidas guardadas neste aparelho, com a data. Ao importar do Chess.com, a foto pública de perfil dos dois jogadores é buscada direto do navegador e aparece no resumo, na revisão e no cartão de lance brilhante/excelente, com cache local de uma semana; sem foto ou sem rede, fica a inicial do nome. Em PGN colado, nada é buscado sozinho — as fotos só vêm se você tocar em “Buscar fotos de perfil no Chess.com” no resumo. A API pública do Lichess não expõe foto de perfil, então partidas de lá ficam com a inicial."
+        body: "APIs públicas do Chess.com e do Lichess, só com nome de usuário público, sem senha — e direto do seu navegador, sem servidor no meio: Chess.com pela lista de arquivos mensais (games/archives) e o mês mais recente; Lichess pelas partidas recentes em NDJSON (pgnInJson). As consultas dependem da disponibilidade, das regras e dos limites das APIs de origem. Se a consulta falhar, a tela mostra o que a API respondeu (404 usuário não encontrado, 403 barrado, 429 limite de consultas) e oferece as últimas partidas guardadas neste aparelho, com a data. Ao importar do Chess.com, a foto pública de perfil dos dois jogadores é buscada direto do navegador e aparece no resumo, na revisão e no cartão de lance brilhante/excelente, com cache local de uma semana; sem foto ou sem rede, fica a inicial do nome. Em PGN colado, nada é buscado sozinho — as fotos só vêm se você tocar em “Buscar fotos de perfil no Chess.com” no resumo. A API pública do Lichess não expõe foto de perfil, então partidas de lá ficam com a inicial."
       }, {
         title: "Símbolos e cartão de compartilhamento",
-        body: "Os selos das 10 categorias são desenhos vetoriais próprios, nas cores das classificações do Chess.com (mão de “legal” branca no Ótimo, livro branco no Livro, estrela no Melhor) — nenhum emoji do sistema, então aparecem iguais em qualquer aparelho. O cartão de lance brilhante/excelente é gerado no seu aparelho (canvas, PNG 1200×630) com o tabuleiro da posição e “Capivarovisk” no rodapé; compartilhar usa a folha do sistema quando disponível, com baixar/copiar como alternativas. Nada é enviado a servidor nenhum."
+        body: "Os selos das 10 categorias são desenhos vetoriais próprios, com símbolos de notação enxadrística e ícones de avaliação. O cartão de lance brilhante/excelente é gerado no seu aparelho (canvas, PNG 1200×630) com o tabuleiro da posição e “Capivarovisk” no rodapé; compartilhar usa a folha do sistema quando disponível, com baixar/copiar como alternativas. Nada é enviado a servidor nenhum."
       }, {
         title: "Privacidade",
         body: "Esta página não tem servidor: é um único arquivo HTML e tudo roda no seu aparelho. Análise 100% local por padrão — colar o PGN e analisar não sai do aparelho. Rede só no que você pede, direto do seu navegador: importar partidas, buscar fotos de perfil e, com “bases públicas” ligado, consultar posições de abertura/final (FEN) no Lichess. O reforço em nuvem é independente e também pode enviar posições de meio-jogo ao Lichess quando ativado. Perfil e histórico ficam em IndexedDB neste navegador, com salvamento automático opcional. Não há login nem sincronização em nuvem. É possível exportar um backup JSON com as avaliações completas e apagar análises individualmente."
@@ -1030,6 +1035,19 @@ function Credits() {
           children: [B.link[0], " ↗"]
         })]
       }, B.title))
+    }), G.jsxs("section", {
+      className: "mt-4 rounded-2xl bg-[#272522] p-4",
+      children: [G.jsx("h3", {className: "font-black", children: "Licenças e código-fonte"}),
+        G.jsx("a", {href:"https://github.com/xerloki/capivarovisk/blob/main/licenses/README.md",target:"_blank",rel:"noreferrer",className:"mt-2 inline-block font-bold text-[var(--accent)] underline",children:"Registro de componentes e fontes"}),
+        G.jsx("a", {href:"https://github.com/nmrugg/stockfish.js/tree/6ab3d63f7fe06d609b113f1caff2eac039542843",target:"_blank",rel:"noreferrer",className:"mt-2 block font-bold text-[var(--accent)] underline",children:"Código-fonte do Stockfish.js"}),
+        G.jsxs("details", {className:"mt-3",children:[
+          G.jsx("summary",{className:"cursor-pointer font-bold",children:"Textos completos das licenças (offline)"}),
+          ...Object.entries(thirdPartyNotices).map(([file,notice])=>G.jsxs("details",{className:"mt-2",children:[
+            G.jsx("summary",{className:"cursor-pointer text-sm",children:file}),
+            G.jsx("pre",{className:"mt-2 whitespace-pre-wrap break-words text-xs text-[var(--dim)]",children:notice})
+          ]},file))
+        ]})
+      ]
     }), G.jsx(vj, {}), G.jsxs("footer", {
       style: {
         marginTop: "2.5rem",

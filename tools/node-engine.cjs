@@ -41,7 +41,7 @@ function load(storage = {},search = "",file = join(__dirname,"..","index.html"))
     },localStorage:{getItem:key=>storage[key]??null,setItem:(key,value)=>{storage[key]=value}},navigator:{hardwareConcurrency:2}};
   env.self=env;
   vm.runInNewContext(code.slice(0,mount)+`globalThis.api={
-    rememberScreen,matchPieceFiles,soundKey,soundForMove,chessnutPieces,settings:uj,sound:Ob,settingsView:SettingsView,setHooks:hooks=>{DA=hooks},
+    rememberScreen,importPerspective,evalBar:EvalBar,matchPieceFiles,soundKey,soundForMove,chessnutPieces,settings:uj,sound:Ob,settingsView:SettingsView,setHooks:hooks=>{DA=hooks},
     openingData,preferEvaluation,equivalentMove,decisionAccuracy,readUciLine,lossCategory,classifyMove,rankCriticalPositions,
     expectedPoints,accuracyByLoss,buildReview,moveMotifs,terminalEvaluation,brilliancePolicy,brillianceEvidence,mateOfferProof,REVIEW_METHODOLOGY,
     historyGameKey,historySignature,historyRecord,readHistoryReview,normalizeHistoryProfile,historyReusable,

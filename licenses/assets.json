@@ -1,0 +1,38 @@
+{
+  "source": "https://github.com/lichess-org/lila/tree/f95fcb7071fad7bdbce5ceb91bed93617d423d72/public/piece",
+  "svgGitBlobSha1": {
+    "cburnett": {
+      "wK.svg": "3370721dda45844f051b62692f301a29a862f5a6",
+      "wQ.svg": "c40c4e0442773a9cd56967987b988cb28b7276fb",
+      "wR.svg": "8564f6be0dc39102a078595a420f6fc77718527c",
+      "wB.svg": "8eee13f25d7bdeb1e737e5b02254d2cfa5d3b840",
+      "wN.svg": "afd1fc8ca93c4028a1fbb4818f5ce68a9627407f",
+      "wP.svg": "c252c58d26cfa342aa16134836377a0155136976",
+      "bK.svg": "543b910beec2759f3a3b406469a30bdc45fd0daf",
+      "bQ.svg": "0bd323342a09eade878f8b8ff9ad9d413c0f000b",
+      "bR.svg": "1f87576592d69d992d22b190ebe2a0d61ea67fb8",
+      "bB.svg": "51a8751ae22da38c651de6184b369cc41b2fa831",
+      "bN.svg": "fc29188687934dd4a3b2adeb1c1c0929b30088e1",
+      "bP.svg": "c97ccf5da13ea3543ffa2c906c4c0b82fecff13d"
+    },
+    "chessnut": {
+      "wK.svg": "de4bc2906d01f315ff7ae32ce28762cb373adea0",
+      "wQ.svg": "f748b8591896a8a15d21f11d775e841fab0c050b",
+      "wR.svg": "66484063755b46619dd9fe7cfb19bd4d7816bb23",
+      "wB.svg": "7a2fb6cee8cba0ad7582f133f0b841a0f44798dc",
+      "wN.svg": "7ccaeda6c799dfb23ad26151da574f8d0c2b17c9",
+      "wP.svg": "e27c1b94839a5adc2865b6c14205bcf9b34dd5e8",
+      "bK.svg": "a231ff2517c37779eea3e0bf392b57c59d7dc1d7",
+      "bQ.svg": "89b1902ec3e9d366c1100ca642f49c900fac9415",
+      "bR.svg": "3b3d47d3fe62e29ba11ce94f5fb491429df547d0",
+      "bB.svg": "894405574e484714e5619627961e13bd3a930640",
+      "bN.svg": "39126a2507ec7d47eea4455a5f51daaf36232dc9",
+      "bP.svg": "337915dd57cf22a97c8ba9189bb405d78db56023"
+    }
+  },
+  "stockfish": {
+    "reference": "https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.2",
+    "wasmSha256": "ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de",
+    "embeddedJsSha256": "77eefe727bb62678b1164fcfe3bd5214c7a37a9e701669722b3745c0ccace3cf"
+  }
+}

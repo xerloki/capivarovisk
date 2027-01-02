@@ -172,7 +172,7 @@ test('Tabuleiro • arraste legal e ilegal nas duas orientações',()=>{
   }
 });
 
-test('Preferências • Cburnett e Madeira clássica na primeira visita e respeito a escolhas salvas',()=>{
+test('Preferências • Cburnett e Madeira oca na primeira visita e respeito a escolhas salvas',()=>{
   const prefs=(pieceSet,pieceThemeVersion)=>load({
     'revisao-settings':JSON.stringify({pieceSet,pieceThemeVersion})
   }).settings();
@@ -440,4 +440,42 @@ test("Compartilhamento • fica na linha do jogador e não sobre o comentário",
     assert.equal(nodes.filter(x=>x?.props?.className==="mt-2 flex justify-end").length,0);
   }
   assert.equal(app.REVIEW_METHODOLOGY,"1.6.2");
+});
+
+
+test('Perspectiva • análise reutilizada respeita o titular atual sem alterar o histórico',()=>{
+  const review={ownerColor:'w',evals:[{cp:50}]};
+  const black=app.importPerspective(review,{owner:'  Jogador ',white:'Oponente',black:'jOGador'});
+  assert.equal(black.ownerColor,'b');
+  assert.equal(review.ownerColor,'w');
+  assert.equal(black.evals,review.evals);
+  assert.equal(app.importPerspective(review,{owner:'oponente',white:'OPONENTE',black:'jogador'}).ownerColor,'w');
+  assert.equal(app.importPerspective(review,{owner:'desconhecido',white:'X',black:'Y'}),review);
+  assert.equal(app.importPerspective(review,null),review);
+});
+test('Perspectiva • a cor da barra acompanha o titular e não a virada manual',()=>{
+  for(const color of ['w','b']){
+    const {a,render}=fixture(),review={...a.demo(),ownerColor:color};
+    const view=()=>render(a.reviewPage,{review,initialPly:18,guided:true});
+    let nodes=view();
+    assert.equal(nodes.find(x=>x?.type===a.board).props.orientation,color);
+    assert.equal(nodes.find(x=>x?.type===a.evalBar).props.orientation,color);
+    nodes.find(x=>x?.props?.label==='Virar tabuleiro').props.onClick();
+    nodes=view();
+    assert.equal(nodes.find(x=>x?.type===a.board).props.orientation,color==='w'?'b':'w');
+    assert.equal(nodes.find(x=>x?.type===a.evalBar).props.orientation,color);
+    const bar=a.evalBar({cp:300,mate:null,terminal:null,orientation:color});
+    const [fill,label]=bar.props.children;
+    assert.ok(fill.props.className.includes(color==='b'?'bg-[#3a3a3a]':'bg-[#f5f5f5]'));
+    assert.ok(bar.props.className.includes(color==='b'?'bg-[#f5f5f5]':'bg-[#3a3a3a]'));
+    assert.ok(label.props.className.includes('text-neutral-800'));
+    const height=parseFloat(fill.props.style.height);
+    assert.ok(color==='w'?height>50:height<50);
+    const mate=a.evalBar({cp:null,mate:null,terminal:color==='w'?'white-mate':'black-mate',orientation:color});
+    assert.equal(mate.props.children[0].props.style.height,'100%');
+  }
+});
+test('Preferências • pacote antigo removido migra para Madeira oca',()=>{
+  assert.equal(load({'revisao-sound-pack':'default'}).sound(),'madeira');
+  assert.equal(load({'revisao-sound-pack':'local'}).sound(),'local');
 });

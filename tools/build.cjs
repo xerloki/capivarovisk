@@ -39,7 +39,9 @@ function buildBook(){
 }
 const book=JSON.stringify(buildBook()).replaceAll('<','\\u003c');
 const parts=modules.map(name=>'// src/'+name+'.js\n'+read('src/'+name+'.js'));
-const script='(()=>{\nconst openingData='+book+';\n'+parts.join('\n;\n')+'\n})();';
+const noticeFiles=['LICENSE.md','licenses/README.md',...fs.readdirSync(path.join(root,'licenses')).filter(file=>file.endsWith('.txt')).sort().map(file=>'licenses/'+file),'data/CC0.txt'];
+const notices=JSON.stringify(Object.fromEntries(noticeFiles.map(file=>[file,read(file)]))).replaceAll('<','\\u003c');
+const script='(()=>{\nconst openingData='+book+';\nconst thirdPartyNotices='+notices+';\n'+parts.join('\n;\n')+'\n})();';
 new vm.Script(script);
 if(/<\/script\s*>/i.test(script))throw Error('Fechamento de script dentro do código');
 const html=read('src/page.html').replace('@@STYLES@@',()=>read('src/styles.css')).replace('@@APP@@',()=>script);
